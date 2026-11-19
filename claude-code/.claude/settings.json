@@ -1,0 +1,64 @@
+{
+  "enabledMcpjsonServers": ["olympus"],
+  "permissions": {
+    "allow": [
+      "mcp__olympus__search_brain",
+      "mcp__olympus__read_item",
+      "mcp__olympus__list_items",
+      "mcp__olympus__item_history",
+      "mcp__olympus__list_change_requests",
+      "mcp__olympus__get_change_request",
+      "mcp__olympus__list_findings",
+      "mcp__olympus__list_feedback",
+      "mcp__olympus__get_decision",
+      "mcp__olympus__check_links"
+    ],
+    "ask": [
+      "mcp__olympus__send_feedback",
+      "mcp__olympus__publish",
+      "mcp__olympus__resolve_change_request",
+      "mcp__olympus__upload_raw_file",
+      "mcp__olympus__record_findings",
+      "mcp__olympus__record_decision"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/olympus/session-start.sh", "timeout": 8 }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/olympus/prompt-check.sh", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__olympus__.*",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/olympus/tool-log.sh", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__olympus__.*",
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/olympus/tool-log.sh", "timeout": 5 }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/olympus/session-end.sh", "timeout": 5 }
+        ]
+      }
+    ]
+  }
+}

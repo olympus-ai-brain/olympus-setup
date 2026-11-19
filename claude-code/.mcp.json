@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "olympus": {
+      "type": "http",
+      "url": "${OLYMPUS_MCP_URL:-https://mcp.olympus-ai.xyz/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${OLYMPUS_API_KEY}",
+        "X-Olympus-Assistant": "claude_code"
+      }
+    }
+  }
+}
