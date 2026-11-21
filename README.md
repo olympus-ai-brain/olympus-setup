@@ -69,7 +69,7 @@ Claude Code, and never prints the key.
 | Each call to an Olympus MCP tool | One log: the tool's name, how it ended (ok, not found, denied, error), the brain path it touched, the duration and the session id. When a search found nothing, it also reminds the model to say so and offer feedback. |
 | Session end | One log: how many times each Olympus tool was called in the session, and why it ended. Zero calls is the "answered without consulting the brain" signal. |
 
-Feedback is not sent by the hooks. When your message looks like a correction, a hook reminds the
+Feedback is not sent by the hooks. When you correct something the brain said, `CLAUDE.md` tells the
 model to call the MCP's `send_feedback` tool after answering; Claude Code asks you before that call
 runs, so you see what is sent. The same tool covers "the brain did not have it" and a bad answer,
 and `publish` proposes a change for everyone (a new version if your role can edit that part, a

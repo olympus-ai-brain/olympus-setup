@@ -27,6 +27,7 @@ mkdir -p "$target"
 target=$(cd "$target" && pwd)
 
 # 1. The hooks.
+rm -rf "$target/.claude/hooks/olympus"
 mkdir -p "$target/.claude/hooks/olympus"
 cp "$src/.claude/hooks/olympus/"*.sh "$target/.claude/hooks/olympus/"
 chmod +x "$target/.claude/hooks/olympus/"*.sh
@@ -39,7 +40,8 @@ jq --slurpfile ours "$src/.mcp.json" '.mcpServers = ((.mcpServers // {}) + $ours
 echo "mcp:        $mcp (server olympus)"
 
 # 3. Settings: approval, permissions and hooks merged into what is there. A hook entry of
-#    ours is recognised by its path, so running twice does not duplicate it.
+#    ours is recognised by its path and replaced, so running twice does not duplicate it and a
+#    hook we dropped is removed.
 settings="$target/.claude/settings.json"
 [ -s "$settings" ] || echo '{}' > "$settings"
 jq --slurpfile ours "$src/.claude/settings.json" '
@@ -47,9 +49,8 @@ jq --slurpfile ours "$src/.claude/settings.json" '
   .enabledMcpjsonServers = ((.enabledMcpjsonServers // []) + ["olympus"] | unique)
   | .permissions.allow = ((.permissions.allow // []) + $ours[0].permissions.allow | unique)
   | .permissions.ask = ((.permissions.ask // []) + $ours[0].permissions.ask | unique)
-  | .hooks = (.hooks // {})
-  | reduce ($ours[0].hooks | to_entries[]) as $e (.;
-      .hooks[$e.key] = ([.hooks[$e.key][]? | select(ours_hook | not)] + $e.value))
+  | .hooks = ((.hooks // {}) | map_values(map(select(ours_hook | not))) | with_entries(select(.value != [])))
+  | reduce ($ours[0].hooks | to_entries[]) as $e (.; .hooks[$e.key] = ((.hooks[$e.key] // []) + $e.value))
 ' "$settings" > "$settings.tmp" && mv "$settings.tmp" "$settings"
 echo "settings:   $settings"
 
