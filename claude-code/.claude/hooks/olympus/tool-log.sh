@@ -35,6 +35,6 @@ esac
 olympus_log "$tool" "$outcome" "$(jq -nc --arg s "$session" --arg t "$tool" '{session: $s, tool: $t}')" "$path" "$duration"
 
 if [ "$tool" = search_brain ] && [ "$outcome" = not_found ]; then
-  olympus_context PostToolUse "Olympus: the brain has nothing matching that search. Try once more with other words, or list_items the folder index.md points to. If it is still missing and the user needed it, say so plainly, do not fill the gap, and call send_feedback (kind not_found) with what was looked for."
+  olympus_context "$event" "Olympus: the brain has nothing matching that search. Try once more with other words, or list_items the folder index.md points to. If it is still missing and the user needed it, say so plainly, do not fill the gap, and call send_feedback (kind not_found) with what was looked for."
 fi
 exit 0

@@ -24,7 +24,7 @@ items=$(olympus_get /v1/items) || items="[]"
 printf '%s' "$items" | jq -e 'type == "array"' >/dev/null 2>&1 || items="[]"
 
 context=$(jq -nr --argjson me "$me" --argjson items "$items" '
-  def who: $me.name + " (" + $me.role
+  def who: ($me.name // "?") + " (" + ($me.role // "user")
     + (if ($me.areas | length) > 0 then "; " + ($me.areas | map(.role + " of " + (.name // .areaId)) | join(", ")) else "" end) + ")";
   def skills: [$items[] | select(.kind == "skill")];
   def contexts: [$items[] | select(.kind != "skill")] | length;
@@ -37,7 +37,6 @@ context=$(jq -nr --argjson me "$me" --argjson items "$items" '
       + (skills | .[0:40] | map(line) | join("\n")) + "\n"
       + (if (skills | length) > 40 then "(more: list_items)\n" else "" end)
     end)
-  + "Rules: company questions go to the brain first (read_item the page, search_brain when you do not know where it is), cite the paths you used, and say plainly when the brain does not have it. A user correction of something the brain said: send_feedback (kind correction) with the page path. Something the user needed that the brain lacks: send_feedback (kind not_found). A fix the user wants for everyone: publish."
 ') || exit 0
 
 skills=$(printf '%s' "$items" | jq '[.[] | select(.kind == "skill")] | length')

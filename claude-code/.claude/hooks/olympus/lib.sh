@@ -1,8 +1,10 @@
+# shellcheck shell=bash
 # Shared by the Olympus hooks. Sourced, not run.
 #
 # Rules every hook follows:
 # - never block the copilot: short timeouts, writes in the background, exit 0 on any failure;
-# - never print the key: curl output and errors go to /dev/null, nothing is echoed;
+# - never print the key: curl output and errors go to /dev/null, nothing is echoed, and the header
+#   goes to curl on stdin, so the key is not in the process list other users can read;
 # - send only metadata (tool names, paths, counts), never what the user typed.
 
 OLYMPUS_API_URL="${OLYMPUS_API_URL:-https://api.olympus-ai.xyz}"
@@ -14,8 +16,7 @@ olympus_ready() {
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  curl -sS -m 3 --connect-timeout 2 "$OLYMPUS_API_URL$1" \
-    -H "Authorization: Bearer $OLYMPUS_API_KEY" 2>/dev/null
+  curl -sS -m 3 --connect-timeout 2 "$OLYMPUS_API_URL$1" -H @- 2>/dev/null <<<"Authorization: Bearer $OLYMPUS_API_KEY"
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -24,8 +25,8 @@ olympus_post() {
   olympus_ready || return 0
   (
     curl -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_API_URL$1" \
-      -H "Authorization: Bearer $OLYMPUS_API_KEY" -H 'Content-Type: application/json' \
-      --data-binary "$2" >/dev/null 2>&1 &
+      -H @- -H 'Content-Type: application/json' \
+      --data-binary "$2" >/dev/null 2>&1 <<<"Authorization: Bearer $OLYMPUS_API_KEY" &
   )
 }
 
