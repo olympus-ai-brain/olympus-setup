@@ -78,7 +78,8 @@ if grep -qF "$start" "$claude_md"; then
     echo "$claude_md has \"$start\" without \"$end\"; fix it by hand and run again" >&2
     exit 1
   fi
-  awk -v s="$start" -v e="$end" 'index($0, s) == 1 {skip = 1} !skip {print} index($0, e) == 1 {skip = 0}' "$claude_md" | replace "$claude_md"
+  out=$(awk -v s="$start" -v e="$end" 'index($0, s) == 1 {skip = 1} !skip {print} index($0, e) == 1 {skip = 0}' "$claude_md")
+  printf '%s\n' "$out" | replace "$claude_md"
 fi
 {
   [ -s "$claude_md" ] && [ -n "$(tail -c 1 "$claude_md")" ] && echo

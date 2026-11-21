@@ -13,10 +13,16 @@ olympus_ready() {
   [ -n "${OLYMPUS_API_KEY:-}" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1
 }
 
+# The Authorization header, for curl -H @-: printf is a builtin, so the key reaches curl through a
+# pipe, never argv or a file (bash 3.2's here-strings use a temporary file).
+olympus_auth() {
+  printf 'Authorization: Bearer %s\n' "$OLYMPUS_API_KEY"
+}
+
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  curl -sS -m 3 --connect-timeout 2 "$OLYMPUS_API_URL$1" -H @- 2>/dev/null <<<"Authorization: Bearer $OLYMPUS_API_KEY"
+  olympus_auth | curl -sS -m 3 --connect-timeout 2 "$OLYMPUS_API_URL$1" -H @- 2>/dev/null
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -24,9 +30,9 @@ olympus_get() {
 olympus_post() {
   olympus_ready || return 0
   (
-    curl -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_API_URL$1" \
+    olympus_auth | curl -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_API_URL$1" \
       -H @- -H 'Content-Type: application/json' \
-      --data-binary "$2" >/dev/null 2>&1 <<<"Authorization: Bearer $OLYMPUS_API_KEY" &
+      --data-binary "$2" >/dev/null 2>&1 &
   )
 }
 
