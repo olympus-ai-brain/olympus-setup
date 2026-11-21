@@ -20,15 +20,6 @@ if [ -z "$target" ]; then
   exit 2
 fi
 
-# Write a file in place from stdin, through a temporary file: a failure leaves the file as it was,
-# and a symlink (CLAUDE.md -> AGENTS.md is common) keeps pointing where it did.
-replace() {
-  local tmp
-  tmp=$(mktemp)
-  if ! cat > "$tmp"; then rm -f "$tmp"; echo "could not write $1" >&2; exit 1; fi
-  cat "$tmp" > "$1"
-  rm -f "$tmp"
-}
 if ! command -v jq >/dev/null 2>&1; then
   echo "jq is required (brew install jq, or apt install jq)" >&2
   exit 2
