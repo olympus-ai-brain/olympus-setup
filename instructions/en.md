@@ -1,0 +1,101 @@
+# How to connect Claude to your company's brain
+
+Olympus is your company's brain: clients, products, processes and policies in one place.
+This guide connects your Claude to that brain so you can ask it about the company.
+It takes about 5 minutes and needs no programming.
+
+[Versión en castellano](es.md)
+
+## Before you start
+
+- **Your Olympus key.** Your company's Olympus admin gives it to you. It starts with `olk_`.
+  It is personal: do not share it, do not send it in a chat and do not paste it into any document.
+- **The Claude app** installed on your computer: [claude.ai/download](https://claude.ai/download).
+
+## Where will you use Olympus?
+
+| If you use Claude to… | Follow |
+|---|---|
+| Chat (ask, write, summarize) | **Option A: the Claude chat** |
+| The **Code** tab of the Claude app | **Option B: the installer** |
+
+If you are not sure, start with A.
+
+## Option A: the Claude chat
+
+1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**.
+2. Fill in:
+   - Name: `Olympus`. If you will connect more than one company, use each one's name, for
+     example `Olympus Pied Piper`.
+   - URL: `https://mcp.olympus-ai.xyz/mcp`
+   - Authentication: **No sign-in**.
+3. Add a header:
+   - Name: `Authorization`
+   - Value: `Bearer ` (with a space at the end) followed directly by your key.
+4. Click **Save**, then **Connect**.
+5. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
+   history) to **Allow** and leave the rest on **Ask**, since those change things in the brain.
+6. Open a new chat, type `@Olympus` and your question.
+
+For another company, repeat these steps with that company's key.
+
+## Option B: the installer (Code tab)
+
+### 1. Get the installer
+
+Download the zip of this repository you were given and unzip it (double-click the zip).
+
+### 2. Open it
+
+**On a Mac:** double-click **Instalar Olympus.command**.
+
+If a warning says the developer cannot be verified:
+1. Open **System Settings > Privacy & Security**.
+2. Scroll to the bottom and click **Open Anyway** next to "Instalar Olympus.command".
+3. Confirm with your Mac password.
+
+It needs macOS 15 or newer.
+
+**On Windows:** double-click **Instalar Olympus.bat**.
+
+If "Windows protected your PC" appears, click **More info**, then **Run anyway**.
+If it offers to install **Git for Windows**, accept: Claude needs it to connect to Olympus.
+
+### 3. Fill in the two fields
+
+The installer's windows are in Spanish:
+
+- **Nombre de la empresa** (company name): whatever you want to call it, for example `Pied Piper`.
+- **Tu clave de Olympus** (your key): paste it whole. It is hidden while you type; that is normal.
+
+The installer checks that the key works. If it does, it creates an **Olympus/Pied Piper** folder inside
+your user folder and opens Claude.
+
+### 4. Open the folder in Claude
+
+1. In the Claude app, go to the **Code** tab.
+2. Choose the **Olympus/Pied Piper** folder (the one the installer created).
+3. The first time, Claude asks two questions: whether you trust the folder and whether you approve
+   the `olympus` server. Answer yes to both.
+
+### 5. Try it
+
+Ask something about the company, for example: *"Which clients do we have?"*. The answer should
+cite the brain page it comes from (something like `clientes/agro-sur.md`).
+
+## If you work with more than one company
+
+Open the installer again and enter the other company's name and key. Each one gets its own folder
+(`Olympus/Pied Piper`, `Olympus/Other`). In Claude, the folder you choose decides which brain you talk to.
+
+## If something does not work
+
+| What happens | What to do |
+|---|---|
+| "La clave no es válida o fue revocada" (the key is invalid or revoked) | Copy it again, whole. If it still fails, ask the admin for a new one. |
+| "No se pudo llegar a Olympus" (could not reach Olympus) | Check your internet connection and try again in a while. |
+| Claude says the brain is not connected | Quit Claude completely (on a Mac, Cmd+Q) and open it again. Check that you chose the Olympus folder in the Code tab. |
+| Claude answers without citing brain pages | Check that you are in the Olympus folder and not another one. |
+| Your key leaked or you lost it | Tell the admin so they revoke it and give you a new one. Then run the installer again with the new key. |
+
+If none of this solves it, tell whoever gave you Olympus.
