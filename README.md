@@ -45,29 +45,56 @@ A connector you already have for another company's brain stays as it is; add thi
 You need `jq` for the usage logs (`brew install jq`; macOS already has `curl`).
 
 1. Clone this repo.
-2. Save your key where every Claude Code reads it, including the app and VS Code. Paste this in the
-   Terminal, with your key in place of `TU_KEY`:
+2. Save your key. It goes to `~/.olympus/credentials`, the way the AWS CLI keeps its credentials:
 
    ```bash
-   export OLYMPUS_API_KEY="TU_KEY"; f=~/.claude/settings.json; mkdir -p ~/.claude; { [ -s $f ] && [ "$(tr -d ' \n' < $f)" != "{}" ]; } || echo '{"env":{}}' > $f; plutil -extract env raw $f >/dev/null 2>&1 || plutil -insert env -dictionary $f; plutil -replace env.OLYMPUS_API_KEY -string "$OLYMPUS_API_KEY" $f && echo listo
+   ./configure.sh
    ```
 
-   It adds the key to the `env` of `~/.claude/settings.json` and keeps everything else in that file.
-   It must print `listo`. (`plutil` is macOS only; elsewhere, add `"env": {"OLYMPUS_API_KEY": "olk_..."}`
-   to that file by hand.)
+   It asks for the key without showing it and must print `Saved the key of profile [default]`.
 3. Quit Claude completely (Cmd+Q, closing the window is not enough) and open it again.
 4. Open the `claude-code/` folder of this repo in Claude Code. The first time it asks you to trust
    the folder and to approve the `olympus` server: say yes to both.
 
-Why not `~/.zshrc`: only the Terminal reads it. The app and VS Code start without it, so the key
-arrives empty and the brain answers "invalid credential". `~/.claude/settings.json` is read by every
-Claude Code, and the hooks get the key from there too.
+Why a file and not `~/.zshrc`: only the Terminal reads `~/.zshrc`. The app and VS Code start
+without it, so the key arrives empty and the brain answers "invalid credential". The MCP server
+(through `.claude/hooks/olympus/mcp-headers.sh`) and the hooks read the file themselves, so it works
+however Claude Code was opened, and the key stays out of the environment of every other program.
 
-If the key is missing, Claude Code still starts; the session-start hook tells the model the brain is
-not connected.
+If no key is found, Claude Code still starts; the server shows as not connected and the
+session-start hook tells the model why.
 
-Optional: `OLYMPUS_MCP_URL` and `OLYMPUS_API_URL` override the servers for a company that runs
-Olympus in its own account.
+### Keys and profiles: one per company brain
+
+Each key belongs to one company's brain. If you work with more than one, save each key in its own
+profile:
+
+```bash
+./configure.sh --profile pied-piper
+```
+
+```ini
+# ~/.olympus/credentials (mode 600, written by configure.sh; other profiles are kept)
+[default]
+api_key = olk_...
+
+[pied-piper]
+api_key = olk_...
+```
+
+Which key a session uses, first match wins:
+
+1. `OLYMPUS_API_KEY` in the environment: for CI or a one-off run.
+2. The profile named by `OLYMPUS_PROFILE`. A project's `.claude/settings.local.json` (written by
+   `install.sh --profile`) wins over the shell's.
+3. The `[default]` profile.
+
+Do not put `OLYMPUS_API_KEY` in `~/.zshrc` or in the `env` of `~/.claude/settings.json`: from there
+it reaches every project and overrides the profiles. If an older version of this README had you do
+that, remove it and run `configure.sh` instead.
+
+`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file. Optional: `OLYMPUS_MCP_URL` and
+`OLYMPUS_API_URL` override the servers for a company that runs Olympus in its own account.
 
 ### Inside one of your own projects
 
@@ -76,11 +103,14 @@ script adds the setup without removing what is there:
 
 ```bash
 ./install.sh /path/to/your/project
+./install.sh --profile pied-piper /path/to/your/project    # pin the project to one company's brain
 ```
 
 It copies the hooks to `.claude/hooks/olympus/`, adds the `olympus` server to `.mcp.json`, merges the
 permissions and hooks into `.claude/settings.json`, and appends the Olympus section to `CLAUDE.md`
-between two markers. Run it again to update; it replaces its own parts and leaves yours.
+between two markers. With `--profile` it also writes `env.OLYMPUS_PROFILE` to
+`.claude/settings.local.json` (personal, not committed). Run it again to update; it replaces its own
+parts and leaves yours.
 
 ## What the hooks send
 
@@ -124,9 +154,10 @@ The hooks run the same way headless as interactively.
 
 ```
 claude-code/                       the Claude Code adapter
-  .mcp.json                        the olympus MCP server, key from OLYMPUS_API_KEY
+  .mcp.json                        the olympus MCP server, key from mcp-headers.sh
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), hooks
-  .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq)
+  .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq) and the MCP headers helper
+configure.sh                       saves a key in ~/.olympus/credentials, one profile per brain
 install.sh                         adds the adapter to an existing project
 ```

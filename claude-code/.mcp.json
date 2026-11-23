@@ -3,10 +3,7 @@
     "olympus": {
       "type": "http",
       "url": "${OLYMPUS_MCP_URL:-https://mcp.olympus-ai.xyz/mcp}",
-      "headers": {
-        "Authorization": "Bearer ${OLYMPUS_API_KEY}",
-        "X-Olympus-Assistant": "claude_code"
-      }
+      "headersHelper": "d=\"$PWD\"; while [ ! -x \"$d/.claude/hooks/olympus/mcp-headers.sh\" ] && [ \"$d\" != / ]; do d=$(dirname \"$d\"); done; exec \"$d/.claude/hooks/olympus/mcp-headers.sh\""
     }
   }
 }
