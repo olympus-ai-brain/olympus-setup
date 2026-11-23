@@ -20,4 +20,4 @@ Todo lo que sea de la empresa (clientes, productos, precios, procesos, personas,
 ## Lo que no hace falta
 
 - No busques en internet lo que es de la empresa.
-- La clave viene de `OLYMPUS_API_KEY` en el entorno. No la escribas en ningún archivo ni la muestres.
+- La clave viene de `OLYMPUS_API_KEY` en el entorno o de `~/.olympus/credentials` (un perfil por brain de empresa, elegido con `OLYMPUS_PROFILE`). No la leas, no la escribas en ningún archivo ni la muestres; para guardarla, el usuario corre `configure.sh`.

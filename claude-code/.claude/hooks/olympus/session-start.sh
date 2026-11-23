@@ -9,8 +9,8 @@ input=$(cat)
 session=$(printf '%s' "$input" | jq -r '.session_id // ""')
 source=$(printf '%s' "$input" | jq -r '.source // ""')
 
-if [ -z "${OLYMPUS_API_KEY:-}" ]; then
-  olympus_context SessionStart "Olympus: OLYMPUS_API_KEY is not set in this shell, so the company brain is not connected. If the user asks about the company, say the brain is not connected and point them to the olympus-setup README to get a key. Do not answer from memory."
+if [ -z "$OLYMPUS_KEY" ]; then
+  olympus_context SessionStart "Olympus: no key found (neither OLYMPUS_API_KEY nor api_key under [$OLYMPUS_PROFILE_NAME] in $OLYMPUS_CREDENTIALS_FILE), so the company brain is not connected. If the user asks about the company, say the brain is not connected and point them to configure.sh in the olympus-setup README to save a key. Do not answer from memory."
   exit 0
 fi
 
@@ -23,13 +23,13 @@ fi
 items=$(olympus_get /v1/items) || items="[]"
 printf '%s' "$items" | jq -e 'type == "array"' >/dev/null 2>&1 || items="[]"
 
-context=$(jq -nr --argjson me "$me" --argjson items "$items" '
+context=$(jq -nr --arg profile "$OLYMPUS_PROFILE_NAME" --argjson me "$me" --argjson items "$items" '
   def who: ($me.name // "?") + " (" + ($me.role // "user")
     + (if ($me.areas | length) > 0 then "; " + ($me.areas | map(.role + " of " + (.name // .areaId)) | join(", ")) else "" end) + ")";
   def skills: [$items[] | select(.kind == "skill")];
   def contexts: [$items[] | select(.kind != "skill")] | length;
   def line: "- " + .path + ": " + (.name // "") + (if .description then " · " + (.description | .[0:140]) else "" end);
-  "Olympus brain: connected as " + who + ". Context pages your role can see: " + (contexts | tostring) + ".\n"
+  "Olympus brain" + (if $profile != "default" then " (profile [" + $profile + "])" else "" end) + ": connected as " + who + ". Context pages your role can see: " + (contexts | tostring) + ".\n"
   + (if (skills | length) == 0 then
       "Skills your role can see: none yet. Work from the pages of the brain and index.md.\n"
     else
