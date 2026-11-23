@@ -5,7 +5,8 @@ One adapter per copilot; this first version has the Claude Code one, in `claude-
 
 It does three things:
 
-1. Connects Claude Code to the brain's MCP server (`https://mcp.olympus-ai.xyz/mcp`) with your key.
+1. Connects Claude Code to the brain's MCP server (`https://mcp.olympus-ai.xyz/mcp`) with your key
+   (the Claude app connects with a connector instead, see "Connect").
 2. Tells Claude Code how to use it (`CLAUDE.md`): company questions go to the brain first, pages are
    cited, gaps are said out loud, skills come from the brain per role, corrections become feedback.
 3. Installs hooks that send usage logs to the brain's API, so the reviewer agent can learn from
@@ -14,23 +15,64 @@ It does three things:
 There are no versions and no local skills: the brain's skills and pages arrive through the MCP,
 shaped to the company and role of the key. A copilot is connected or it is not.
 
-## Install
+## Connect
 
-You need `curl` and `jq` (macOS has curl; `brew install jq` or `apt install jq`).
+Your company's Olympus admin gives you a key. It starts with `olk_` and says which company you
+belong to and your role in each area. It is personal: never share it or paste it into a project file.
 
-**Option A, a folder just for the brain.** Open Claude Code inside `claude-code/`:
+There are two ways in. Pick by where you work.
 
-```bash
-export OLYMPUS_API_KEY=olk_...        # see "Getting a key"
-cd olympus-setup/claude-code
-claude
-```
+| You use | Way | What you get |
+|---|---|---|
+| The Claude app (chat, desktop or web) | 1. A connector | The brain's tools in any chat |
+| Claude Code (terminal, VS Code, or the Code tab of the app) | 2. This folder | The tools, plus the rules in `CLAUDE.md` (cite pages, say what is missing, send corrections) and the usage logs |
 
-The first time, Claude Code asks you to trust the folder and to approve the `olympus` MCP server.
-Say yes to both.
+### 1. The Claude app: a connector
 
-**Option B, inside one of your own projects.** The install script adds the setup to an existing
-folder without removing what is there:
+1. Customize > Connectors > Add > Custom connector.
+2. Name: `Olympus`. URL: `https://mcp.olympus-ai.xyz/mcp`.
+3. Authentication: "No sign-in".
+4. Add a header: name `Authorization`, value `Bearer ` followed by your key.
+5. Save and Connect.
+6. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
+   leave the rest on "ask", since those edit.
+7. In a new chat, type `@Olympus` and your question.
+
+A connector you already have for another company's brain stays as it is; add this one beside it.
+
+### 2. Claude Code: this folder
+
+You need `jq` for the usage logs (`brew install jq`; macOS already has `curl`).
+
+1. Clone this repo.
+2. Save your key where every Claude Code reads it, including the app and VS Code. Paste this in the
+   Terminal, with your key in place of `TU_KEY`:
+
+   ```bash
+   export OLYMPUS_API_KEY="TU_KEY"; f=~/.claude/settings.json; mkdir -p ~/.claude; { [ -s $f ] && [ "$(tr -d ' \n' < $f)" != "{}" ]; } || echo '{"env":{}}' > $f; plutil -extract env raw $f >/dev/null 2>&1 || plutil -insert env -dictionary $f; plutil -replace env.OLYMPUS_API_KEY -string "$OLYMPUS_API_KEY" $f && echo listo
+   ```
+
+   It adds the key to the `env` of `~/.claude/settings.json` and keeps everything else in that file.
+   It must print `listo`. (`plutil` is macOS only; elsewhere, add `"env": {"OLYMPUS_API_KEY": "olk_..."}`
+   to that file by hand.)
+3. Quit Claude completely (Cmd+Q, closing the window is not enough) and open it again.
+4. Open the `claude-code/` folder of this repo in Claude Code. The first time it asks you to trust
+   the folder and to approve the `olympus` server: say yes to both.
+
+Why not `~/.zshrc`: only the Terminal reads it. The app and VS Code start without it, so the key
+arrives empty and the brain answers "invalid credential". `~/.claude/settings.json` is read by every
+Claude Code, and the hooks get the key from there too.
+
+If the key is missing, Claude Code still starts; the session-start hook tells the model the brain is
+not connected.
+
+Optional: `OLYMPUS_MCP_URL` and `OLYMPUS_API_URL` override the servers for a company that runs
+Olympus in its own account.
+
+### Inside one of your own projects
+
+To use the brain from a project you already have, instead of the `claude-code/` folder, the install
+script adds the setup without removing what is there:
 
 ```bash
 ./install.sh /path/to/your/project
@@ -39,23 +81,6 @@ folder without removing what is there:
 It copies the hooks to `.claude/hooks/olympus/`, adds the `olympus` server to `.mcp.json`, merges the
 permissions and hooks into `.claude/settings.json`, and appends the Olympus section to `CLAUDE.md`
 between two markers. Run it again to update; it replaces its own parts and leaves yours.
-
-## Getting a key
-
-Your company's Olympus admin creates a key for you; it starts with `olk_` and says which company
-you belong to and your role in each area. Put it in the environment of the shell you start Claude
-Code from, for example in `~/.zshrc`:
-
-```bash
-export OLYMPUS_API_KEY=olk_...
-```
-
-Never paste it into a file of the project. `.mcp.json` and the hooks read it from the environment.
-If the key is missing, Claude Code still starts; the session-start hook tells the model the brain is
-not connected.
-
-Optional: `OLYMPUS_MCP_URL` and `OLYMPUS_API_URL` override the servers for a company that runs
-Olympus in its own account.
 
 ## What the hooks send
 
@@ -99,7 +124,7 @@ The hooks run the same way headless as interactively.
 
 ```
 claude-code/                       the Claude Code adapter
-  .mcp.json                        the olympus MCP server, key from the environment
+  .mcp.json                        the olympus MCP server, key from OLYMPUS_API_KEY
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), hooks
   .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq)
