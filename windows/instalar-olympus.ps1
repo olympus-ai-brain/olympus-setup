@@ -1,0 +1,224 @@
+﻿# Double-click installer for Windows. "Instalar Olympus.bat" at the root of the repo runs it.
+#
+# Same job as "Instalar Olympus.command" on a Mac: asks for the company name and the key, checks
+# the key against the brain, saves it as that company's profile in %USERPROFILE%\.olympus\credentials,
+# sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
+#
+# Claude Code runs the hooks and the MCP headers helper with Git Bash on Windows, so the folder gets
+# the same bash scripts as on a Mac. This installer checks for Git for Windows and offers to
+# install it (and jq, which the usage logs need) with winget.
+#
+# -NoGui reads two lines from stdin instead of showing dialogs: the company name, then the key.
+# Written for Windows PowerShell 5.1. Saved as UTF-8 with BOM so 5.1 reads the accents right.
+
+param([switch]$NoGui)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+$Src = Join-Path $Root 'claude-code'
+$Api = if ($env:OLYMPUS_API_URL) { $env:OLYMPUS_API_URL } else { 'https://api.olympus-ai.xyz' }
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$Utf8 = New-Object System.Text.UTF8Encoding $false
+
+if (-not $NoGui) {
+  Add-Type -AssemblyName System.Windows.Forms
+  Add-Type -AssemblyName System.Drawing
+  [System.Windows.Forms.Application]::EnableVisualStyles()
+}
+
+function Say([string]$Text, [string]$Icon = 'Information') {
+  if ($NoGui) { Write-Output $Text; return }
+  [void][System.Windows.Forms.MessageBox]::Show($Text, 'Olympus', 'OK', $Icon)
+}
+
+function Fail([string]$Text) {
+  Say $Text 'Error'
+  exit 1
+}
+
+function Ask-YesNo([string]$Text) {
+  if ($NoGui) { return $true }
+  return ([System.Windows.Forms.MessageBox]::Show($Text, 'Olympus', 'YesNo', 'Question') -eq 'Yes')
+}
+
+# One window with the two questions. Returns @{Name; Key}, or $null when cancelled.
+function Ask {
+  $form = New-Object System.Windows.Forms.Form
+  $form.Text = 'Instalar Olympus'
+  $form.StartPosition = 'CenterScreen'
+  $form.FormBorderStyle = 'FixedDialog'
+  $form.MaximizeBox = $false
+  $form.MinimizeBox = $false
+  $form.ClientSize = New-Object System.Drawing.Size(420, 190)
+  $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+
+  $l1 = New-Object System.Windows.Forms.Label
+  $l1.Text = 'Nombre de la empresa (por ejemplo: Cacta)'
+  $l1.SetBounds(16, 14, 388, 22)
+  $name = New-Object System.Windows.Forms.TextBox
+  $name.SetBounds(16, 38, 388, 26)
+
+  $l2 = New-Object System.Windows.Forms.Label
+  $l2.Text = 'Tu clave de Olympus (empieza con olk_)'
+  $l2.SetBounds(16, 74, 388, 22)
+  $key = New-Object System.Windows.Forms.TextBox
+  $key.UseSystemPasswordChar = $true
+  $key.SetBounds(16, 98, 388, 26)
+
+  $ok = New-Object System.Windows.Forms.Button
+  $ok.Text = 'Seguir'
+  $ok.DialogResult = 'OK'
+  $ok.SetBounds(220, 144, 88, 30)
+  $cancel = New-Object System.Windows.Forms.Button
+  $cancel.Text = 'Cancelar'
+  $cancel.DialogResult = 'Cancel'
+  $cancel.SetBounds(316, 144, 88, 30)
+
+  $form.Controls.AddRange(@($l1, $name, $l2, $key, $ok, $cancel))
+  $form.AcceptButton = $ok
+  $form.CancelButton = $cancel
+  $form.Topmost = $true
+  if ($form.ShowDialog() -ne 'OK') { return $null }
+  return @{ Name = $name.Text; Key = $key.Text }
+}
+
+function Find-GitBash {
+  $candidates = @()
+  if ($env:CLAUDE_CODE_GIT_BASH_PATH) { $candidates += $env:CLAUDE_CODE_GIT_BASH_PATH }
+  $git = Get-Command git.exe -ErrorAction SilentlyContinue
+  if ($git) { $candidates += (Join-Path (Split-Path -Parent (Split-Path -Parent $git.Source)) 'bin\bash.exe') }
+  $candidates += (Join-Path $env:ProgramFiles 'Git\bin\bash.exe')
+  if ($env:LOCALAPPDATA) { $candidates += (Join-Path $env:LOCALAPPDATA 'Programs\Git\bin\bash.exe') }
+  foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
+  return $null
+}
+
+function Winget-Install([string]$Id) {
+  if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { return $false }
+  & winget.exe install --id $Id -e --silent --accept-source-agreements --accept-package-agreements | Out-Null
+  return ($LASTEXITCODE -eq 0)
+}
+
+# Rewrite the credentials file: the profile's api_key replaced right after its header, a new
+# profile appended, every other line kept. LF line endings and no BOM, so the bash hooks read it.
+function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
+  $dir = Split-Path -Parent $File
+  if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
+  $out = New-Object System.Collections.Generic.List[string]
+  $section = ''
+  $written = $false
+  if (Test-Path $File) {
+    foreach ($line in [IO.File]::ReadAllLines($File)) {
+      $t = $line -replace '\s', ''
+      if ($t -match '^\[(.+)\]$') {
+        $section = $Matches[1]
+        $out.Add($line)
+        if ($section -eq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
+        continue
+      }
+      if ($t -like 'api_key=*' -and $section -eq $ProfileName) { continue }
+      $out.Add($line)
+    }
+  }
+  if (-not $written) {
+    if ($out.Count -gt 0) { $out.Add('') }
+    $out.Add("[$ProfileName]")
+    $out.Add("api_key = $Key")
+  }
+  [IO.File]::WriteAllText($File, (($out -join "`n") + "`n"), $Utf8)
+}
+
+# --- Files from a downloaded zip carry the "came from the internet" mark; clear it on ours.
+Get-ChildItem -Path $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
+
+# --- Git for Windows: Claude Code runs the hooks and the headers helper with its bash.
+$bash = Find-GitBash
+if (-not $bash) {
+  if (-not (Ask-YesNo "Olympus necesita Git para Windows, que Claude Code usa para correr sus scripts.`n`n¿Lo instalo ahora? Tarda un par de minutos.")) {
+    Fail "Sin Git para Windows no se puede seguir. Instalalo desde https://git-scm.com/download/win y volvé a abrir este instalador."
+  }
+  if (-not (Winget-Install 'Git.Git')) {
+    Fail "No se pudo instalar Git para Windows. Instalalo desde https://git-scm.com/download/win y volvé a abrir este instalador."
+  }
+  $bash = Find-GitBash
+  if (-not $bash) { Fail "Git para Windows quedó instalado, pero hay que reiniciar la computadora. Después volvé a abrir este instalador." }
+}
+
+# --- jq: only the usage logs need it, so a failure here does not stop the install.
+$jqMissing = -not (Get-Command jq.exe -ErrorAction SilentlyContinue)
+if ($jqMissing) { if (Winget-Install 'jqlang.jq') { $jqMissing = $false } }
+
+# --- The two answers.
+if ($NoGui) {
+  $answers = @{ Name = [Console]::In.ReadLine(); Key = [Console]::In.ReadLine() }
+} else {
+  $answers = Ask
+  if (-not $answers) { exit 0 }
+}
+$name = ("" + $answers.Name).Trim() -replace '[\\/:*?"<>|]', ''
+$key = ("" + $answers.Key) -replace '\s', ''
+$answers = $null
+if (-not $name) { Fail 'Falta el nombre de la empresa. Volvé a abrir el instalador.' }
+if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
+
+# The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
+$plain = -join ($name.Normalize([Text.NormalizationForm]::FormD).ToCharArray() |
+  Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
+$profileName = ($plain.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
+
+# --- Check the key before saving it.
+try {
+  $null = Invoke-WebRequest -Uri "$Api/v1/me" -Headers @{ Authorization = "Bearer $key" } -UseBasicParsing -TimeoutSec 10
+} catch {
+  $status = 0
+  if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+  if ($status -eq 401 -or $status -eq 403) {
+    Fail 'La clave no es válida o fue revocada. Revisá que la copiaste entera o pedile una nueva al admin de Olympus de tu empresa.'
+  }
+  Fail 'No se pudo llegar a Olympus (sin internet, o el servidor no respondió). Probá de nuevo en un rato.'
+}
+
+# --- The key, in the same file the bash scripts read (Git Bash's ~ is %USERPROFILE%).
+$credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_CREDENTIALS_FILE } else { Join-Path $env:USERPROFILE '.olympus\credentials' }
+try { Save-Key $credentials $profileName $key } catch { Fail "No se pudo guardar la clave en $credentials." }
+$key = $null
+
+# --- The folder: a copy of claude-code\ pinned to the profile. It is the installer's own folder,
+# so its Olympus files are replaced on every run; settings.local.json keeps what else it had.
+$folder = Join-Path $env:USERPROFILE "Olympus\$name"
+try {
+  $claude = Join-Path $folder '.claude'
+  $hooks = Join-Path $claude 'hooks\olympus'
+  if (Test-Path $hooks) { Remove-Item -Recurse -Force $hooks }
+  New-Item -ItemType Directory -Force -Path $hooks | Out-Null
+  Copy-Item (Join-Path $Src '.claude\hooks\olympus\*') $hooks -Force
+  Copy-Item (Join-Path $Src '.claude\settings.json') $claude -Force
+  Copy-Item (Join-Path $Src '.mcp.json') $folder -Force
+  $md = "<!-- olympus-setup start -->`n" + [IO.File]::ReadAllText((Join-Path $Src 'CLAUDE.md')).TrimEnd() + "`n<!-- olympus-setup end -->`n"
+  [IO.File]::WriteAllText((Join-Path $folder 'CLAUDE.md'), $md, $Utf8)
+
+  $localFile = Join-Path $claude 'settings.local.json'
+  $local = $null
+  if (Test-Path $localFile) { try { $local = Get-Content -Raw $localFile | ConvertFrom-Json } catch { $local = $null } }
+  if (-not $local) { $local = New-Object PSObject }
+  if (-not $local.PSObject.Properties['env']) { $local | Add-Member -NotePropertyName env -NotePropertyValue (New-Object PSObject) }
+  $local.env | Add-Member -NotePropertyName OLYMPUS_PROFILE -NotePropertyValue $profileName -Force
+  [IO.File]::WriteAllText($localFile, ($local | ConvertTo-Json -Depth 20) + "`n", $Utf8)
+} catch {
+  Fail "No se pudo preparar la carpeta $folder."
+}
+
+if (-not $NoGui) {
+  Start-Process explorer.exe $folder
+  $app = Join-Path $env:LOCALAPPDATA 'AnthropicClaude\claude.exe'
+  if (Test-Path $app) { Start-Process $app }
+}
+
+$done = "Listo. Olympus de $name quedó en la carpeta Olympus\$name (dentro de tu usuario).`n`n" +
+  "En Claude, abrí la pestaña Code y elegí esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.`n`n" +
+  "Para otra empresa, volvé a abrir este instalador."
+if ($jqMissing) {
+  $done += "`n`nNota: no se pudo instalar jq, así que Olympus funciona pero no registra el uso. Avisale a quien te pasó Olympus."
+}
+Say $done

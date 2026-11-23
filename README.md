@@ -25,7 +25,7 @@ There are two ways in. Pick by where you work.
 | You use | Way | What you get |
 |---|---|---|
 | The Claude app (chat, desktop or web) | 1. A connector | The brain's tools in any chat |
-| Claude Code (terminal, VS Code, or the Code tab of the app) | 2. This folder | The tools, plus the rules in `CLAUDE.md` (cite pages, say what is missing, send corrections) and the usage logs |
+| Claude Code (terminal, VS Code, or the Code tab of the app) | 2. A folder per company | The tools, plus the rules in `CLAUDE.md` (cite pages, say what is missing, send corrections) and the usage logs |
 
 ### 1. The Claude app: a connector
 
@@ -40,9 +40,32 @@ There are two ways in. Pick by where you work.
 
 A connector you already have for another company's brain stays as it is; add this one beside it.
 
-### 2. Claude Code: this folder
+### 2. Claude Code: a folder per company
 
-You need `jq` for the usage logs (`brew install jq`; macOS already has `curl`).
+Claude Code has to be opened in a folder set up for Olympus: `claude-code/` in this repo, a folder
+made by an installer, or a project where you ran `install.sh`. That folder holds what connects the
+brain (`.mcp.json`), the rules (`CLAUDE.md`) and the hooks; Claude Code opened anywhere else has
+none of it. Nothing is set up under Customize > Connectors for Claude Code.
+
+The step-by-step guide for people who do not use the Terminal is in `instructions/`, in
+[Spanish](instructions/es.md) and [English](instructions/en.md).
+
+**The installers (double-click).** Unzip this repo and run the one for your computer. It asks for
+the company name and the key, checks the key, saves it as that company's profile, prepares the
+folder `Olympus/<Company>` in your user folder, and opens Claude. Then, in Claude, open the Code tab
+and choose that folder. Run it again for another company.
+
+| | Mac | Windows |
+|---|---|---|
+| File | `Instalar Olympus.command` | `Instalar Olympus.bat` (runs `windows/instalar-olympus.ps1`) |
+| Needs | macOS 15 or newer (it includes `jq`) | Git for Windows and `jq`; the installer offers to install both with `winget` |
+| Blocked the first time? | It is not signed: System Settings > Privacy & Security > "Open Anyway" | SmartScreen: "More info" > "Run anyway" |
+
+On Windows, Claude Code runs hooks and the MCP headers helper with Git Bash, so the folder uses the
+same bash scripts as on a Mac, and the key goes to the same `%USERPROFILE%\.olympus\credentials`.
+The Windows installer has not been tried on a Windows machine yet.
+
+**By hand (Terminal).** You need `jq` for the usage logs (`brew install jq`; macOS already has `curl`).
 
 1. Clone this repo.
 2. Save your key. It goes to `~/.olympus/credentials`, the way the AWS CLI keeps its credentials:
@@ -158,6 +181,10 @@ claude-code/                       the Claude Code adapter
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), hooks
   .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq) and the MCP headers helper
+Instalar Olympus.command           double-click installer for macOS (asks the company and the key)
+Instalar Olympus.bat               double-click installer for Windows
+windows/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
+instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
 configure.sh                       saves a key in ~/.olympus/credentials, one profile per brain
 install.sh                         adds the adapter to an existing project
 ```

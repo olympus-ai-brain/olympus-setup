@@ -3,7 +3,7 @@
     "olympus": {
       "type": "http",
       "url": "${OLYMPUS_MCP_URL:-https://mcp.olympus-ai.xyz/mcp}",
-      "headersHelper": "d=\"$PWD\"; while [ ! -x \"$d/.claude/hooks/olympus/mcp-headers.sh\" ] && [ \"$d\" != / ]; do d=$(dirname \"$d\"); done; exec \"$d/.claude/hooks/olympus/mcp-headers.sh\""
+      "headersHelper": "d=\"$PWD\"; while [ ! -f \"$d/.claude/hooks/olympus/mcp-headers.sh\" ] && [ \"$d\" != / ]; do d=$(dirname \"$d\"); done; exec bash \"$d/.claude/hooks/olympus/mcp-headers.sh\""
     }
   }
 }

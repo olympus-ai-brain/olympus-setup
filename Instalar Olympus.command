@@ -1,0 +1,85 @@
+#!/bin/bash
+# Double-click installer for people who do not use the Terminal (macOS).
+#
+# Asks for the company name and the key in macOS dialogs, checks the key against the brain, saves
+# it as that company's profile in ~/.olympus/credentials (configure.sh), sets up the folder
+# ~/Olympus/<Company> pinned to that profile (install.sh --profile), and opens Claude.
+#
+# Without a screen (stdin is not a terminal), it reads two lines from stdin instead: the company
+# name, then the key. That is how it is tested.
+set -uo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+api="${OLYMPUS_API_URL:-https://api.olympus-ai.xyz}"
+[ -t 0 ] && gui=1 || gui=0
+
+# AppleScript strings are built only from fixed text and the company name (never the key).
+as_quote() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
+
+say() {
+  if [ "$gui" = 1 ]; then
+    osascript -e "display dialog $(as_quote "$1") with title \"Olympus\" buttons {\"OK\"} default button 1 with icon ${2:-note}" >/dev/null 2>&1
+  else
+    echo "$1"
+  fi
+}
+
+fail() {
+  say "$1" stop
+  exit 1
+}
+
+# Prints what the person typed; fails if they pressed Cancel.
+ask() {
+  local hidden=""
+  [ "${2:-}" = hidden ] && hidden="with hidden answer"
+  osascript -e "text returned of (display dialog $(as_quote "$1") with title \"Olympus\" default answer \"\" $hidden buttons {\"Cancelar\", \"Seguir\"} default button 2)" 2>/dev/null
+}
+
+if [ "$gui" = 1 ]; then
+  name=$(ask "Nombre de la empresa (por ejemplo: Cacta)") || exit 0
+  key=$(ask "Pegá tu clave de Olympus (empieza con olk_)" hidden) || exit 0
+else
+  IFS= read -r name || name=""
+  IFS= read -r key || key=""
+fi
+
+name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
+key=${key//[[:space:]]/}
+[ -n "$name" ] || fail "Falta el nombre de la empresa. Volvé a abrir el instalador."
+[ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
+
+# The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
+# macOS's iconv writes é as 'e and ñ as ~n, so the marks are dropped after it.
+profile=$(printf '%s' "$name" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr -d "'\`^~\"" | tr '[:upper:]' '[:lower:]' \
+  | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+[ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
+
+command -v jq >/dev/null 2>&1 || fail "Falta jq, que viene con macOS 15 o más nuevo. Actualizá macOS o pedile ayuda a quien te pasó Olympus."
+
+# Check the key before saving it. The header reaches curl on stdin, never as an argument.
+status=$(printf 'Authorization: Bearer %s\n' "$key" \
+  | curl -sS -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
+case "$status" in
+  200) ;;
+  401 | 403) fail "La clave no es válida o fue revocada. Revisá que la copiaste entera o pedile una nueva al admin de Olympus de tu empresa." ;;
+  *) fail "No se pudo llegar a Olympus (sin internet, o el servidor no respondió). Probá de nuevo en un rato." ;;
+esac
+
+printf '%s\n' "$key" | "$here/configure.sh" --profile "$profile" >/dev/null 2>&1 \
+  || fail "No se pudo guardar la clave en ~/.olympus/credentials."
+unset key
+
+folder="$HOME/Olympus/$name"
+"$here/install.sh" --profile "$profile" "$folder" >/dev/null 2>&1 \
+  || fail "No se pudo preparar la carpeta $folder."
+
+if [ "$gui" = 1 ]; then
+  open "$folder"
+  open -a Claude 2>/dev/null || true
+fi
+say "Listo. Olympus de $name quedó en la carpeta Olympus/$name.
+
+En Claude, abrí la pestaña Code y elegí esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.
+
+Para otra empresa, volvé a abrir este instalador."
