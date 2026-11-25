@@ -11,13 +11,10 @@ Todo lo que sea de la empresa (clientes, productos, precios, procesos, personas,
 
 ## Feedback y cambios
 
-Las páginas del cerebro las escribe el revisor de Olympus. Vos no las cambiás: lo que hay que corregir o agregar se manda como feedback, y el revisor lo suma después.
+El MCP te dice al conectarte cómo se manda feedback en esta empresa y si tu rol puede publicar: seguí eso. Lo que no cambia:
 
-- Mandá feedback sólo cuando el usuario lo pide ("send feedback", "subí esto al cerebro", "agregá esto", "corregí esto"). Nunca por tu cuenta.
-- Cuando lo pide, armalo vos con lo que ya se habló: el kind, el path de la página si hay una, y el texto. Mostrale el borrador y mandalo con `send_feedback` cuando diga que sí. Preguntá sólo lo que la conversación no dice.
-- Kinds: `correction` (el cerebro decía algo mal: qué estaba mal y qué es correcto), `not_found` (faltaba algo: qué se buscó), `negative` (la respuesta fue mala: por qué), `update` (información nueva o cambiada: un documento, un dato, una skill entera; va el texto completo).
-- Después de mandarlo, decile que quedó registrado y que el revisor lo suma al cerebro más tarde, no al instante.
-- Si el cerebro no tenía lo que necesitaba, o el usuario lo corrigió, podés ofrecer una vez, en una línea, mandarlo como feedback. Ofrecer, no mandar.
+- Mandá feedback sólo cuando el usuario lo pide ("send feedback", "subí esto al brain", "agregá esto", "corregí esto"). Nunca por tu cuenta.
+- Mostrale el borrador antes de mandarlo, y después decile que quedó registrado y que no se suma al cerebro al instante.
 
 ## Lo que no hace falta
 
