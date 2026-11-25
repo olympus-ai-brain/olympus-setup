@@ -2,7 +2,7 @@
 # PostToolUse and PostToolUseFailure on the Olympus MCP tools: one log row per call, with the
 # tool, how it ended, the brain path it touched and the session. The arguments and the result
 # stay on the machine; the MCP server logs the arguments itself (source mcp).
-# When a search found nothing, it also tells the model what to do with the gap.
+# When a search found nothing, it also tells the model to say so and offer feedback, never send it.
 . "$(dirname "$0")/lib.sh"
 
 input=$(cat)
@@ -35,6 +35,6 @@ esac
 olympus_log "$tool" "$outcome" "$(jq -nc --arg s "$session" --arg t "$tool" '{session: $s, tool: $t}')" "$path" "$duration"
 
 if [ "$tool" = search_brain ] && [ "$outcome" = not_found ]; then
-  olympus_context "$event" "Olympus: the brain has nothing matching that search. Try once more with other words, or list_items the folder index.md points to. If it is still missing and the user needed it, say so plainly, do not fill the gap, and call send_feedback (kind not_found) with what was looked for."
+  olympus_context "$event" "Olympus: the brain has nothing matching that search. Try once more with other words, or list_items the folder index.md points to. If it is still missing, say so plainly and do not fill the gap. You may offer, in one line, to send it as feedback (kind not_found); send it only if the user says yes."
 fi
 exit 0

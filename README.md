@@ -8,7 +8,8 @@ It does three things:
 1. Connects Claude Code to the brain's MCP server (`https://mcp.olympus-ai.xyz/mcp`) with your key
    (the Claude app connects with a connector instead, see "Connect").
 2. Tells Claude Code how to use it (`CLAUDE.md`): company questions go to the brain first, pages are
-   cited, gaps are said out loud, skills come from the brain per role, corrections become feedback.
+   cited, gaps are said out loud, skills come from the brain per role, and what should change is
+   sent as feedback when you ask for it.
 3. Installs hooks that send usage logs to the brain's API, so the reviewer agent can learn from
    what the copilots did.
 
@@ -147,11 +148,12 @@ Claude Code, and never prints the key.
 | Each call to an Olympus MCP tool | One log: the tool's name, how it ended (ok, not found, denied, error), the brain path it touched, the duration and the session id. When a search found nothing, it also reminds the model to say so and offer feedback. |
 | Session end | One log: how many times each Olympus tool was called in the session, and why it ended. Zero calls is the "answered without consulting the brain" signal. |
 
-Feedback is not sent by the hooks. When you correct something the brain said, `CLAUDE.md` tells the
-model to call the MCP's `send_feedback` tool after answering; Claude Code asks you before that call
-runs, so you see what is sent. The same tool covers "the brain did not have it" and a bad answer,
-and `publish` proposes a change for everyone (a new version if your role can edit that part, a
-change request for the area's admin if not).
+Feedback is not sent by the hooks, and never on the model's own. You ask for it ("send feedback",
+"subí esto al cerebro", "corregí esto"); the model drafts it from the conversation, shows it, and
+calls the MCP's `send_feedback` tool when you say yes. It covers a correction, something the brain
+did not have, a bad answer, and new information to add (a document's text, a fact, a whole skill).
+Nobody edits the brain's pages from here: the Olympus reviewer reads the feedback a few times a day
+and applies it, or proposes it to an admin, so a change shows up later, not at once.
 
 **Never sent by the hooks:** what you typed, the model's answers, tool arguments, tool results or the
 transcript. The MCP server itself logs the arguments of each call you make through it (for example
