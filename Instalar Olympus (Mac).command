@@ -193,10 +193,10 @@ setup_folder || fail "No se pudo preparar la carpeta $folder."
 
 if [ "$gui" = 1 ]; then
   open "$folder"
-  open -a Claude 2>/dev/null || true
+  open -a Claude "$folder" 2>/dev/null || true
 fi
 say "Listo. Olympus de $name quedó en la carpeta Olympus/$name.
 
-En Claude, abrí la pestaña Code y elegí esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.
+Claude se abre en esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.
 
 Para otra empresa, volvé a abrir este instalador."
