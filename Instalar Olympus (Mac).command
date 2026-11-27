@@ -30,11 +30,26 @@ fail() {
   exit 1
 }
 
+credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
+
+# Prints the key saved for the profile, or nothing.
+saved_key() {
+  local line t section=""
+  [ -f "$credentials" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    t=${line//[[:space:]]/}
+    case "$t" in
+      '['*']') section=${t#\[}; section=${section%\]} ;;
+      api_key=*) [ "$section" = "$profile" ] && { printf '%s' "${t#api_key=}"; return 0; } ;;
+    esac
+  done < "$credentials"
+}
+
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new
 # profile appended, every other line kept. Mode 600 in a 700 folder. The key never becomes an
 # argument of a command.
 save_key() (
-  local file="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}" dir tmp line t section="" written=0
+  local file="$credentials" dir tmp line t section="" written=0
   dir=$(dirname "$file")
   umask 077
   mkdir -p "$dir" && chmod 700 "$dir" || return 1
@@ -84,22 +99,34 @@ ask() {
 
 if [ "$gui" = 1 ]; then
   name=$(ask "Nombre de la empresa (por ejemplo: Pied Piper)") || exit 0
-  key=$(ask "Pegá tu clave de Olympus (empieza con olk_)" hidden) || exit 0
 else
   IFS= read -r name || name=""
-  IFS= read -r key || key=""
 fi
-
 name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
-key=${key//[[:space:]]/}
 [ -n "$name" ] || fail "Falta el nombre de la empresa. Volvé a abrir el instalador."
-[ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
 # The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
 # macOS's iconv writes é as 'e and ñ as ~n, so the marks are dropped after it.
 profile=$(printf '%s' "$name" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr -d "'\`^~\"" | tr '[:upper:]' '[:lower:]' \
   | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
 [ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
+
+# A key already saved for this company is offered first. Without a screen, an empty second line uses it.
+saved=$(saved_key)
+key=""
+if [ "$gui" = 1 ]; then
+  if [ -n "$saved" ]; then
+    choice=$(osascript -e "button returned of (display dialog $(as_quote "Ya hay una clave guardada para $name. ¿Usás esa?") with title \"Olympus\" buttons {\"Poner otra\", \"Usar la guardada\"} default button 2)" 2>/dev/null) || exit 0
+    [ "$choice" = "Usar la guardada" ] && key=$saved
+  fi
+  [ -n "$key" ] || key=$(ask "Pegá tu clave de Olympus (empieza con olk_)" hidden) || exit 0
+else
+  IFS= read -r key || key=""
+  [ -n "${key//[[:space:]]/}" ] || key=$saved
+fi
+unset saved
+key=${key//[[:space:]]/}
+[ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
 command -v jq >/dev/null 2>&1 || fail "Falta jq, que viene con macOS 15 o más nuevo. Actualizá macOS o pedile ayuda a quien te pasó Olympus."
 
