@@ -2,14 +2,15 @@
 # Double-click installer for people who do not use the Terminal (macOS).
 #
 # Asks for the company name and the key in macOS dialogs, checks the key against the brain, saves
-# it as that company's profile in ~/.olympus/credentials (configure.sh), sets up the folder
-# ~/Olympus/<Company> pinned to that profile (install.sh --profile), and opens Claude.
+# it as that company's profile in ~/.olympus/credentials, sets up the folder ~/Olympus/<Company>
+# pinned to that profile, and opens Claude. Same job as scripts/instalar-olympus.ps1 on Windows.
 #
 # Without a screen (stdin is not a terminal), it reads two lines from stdin instead: the company
 # name, then the key. That is how it is tested.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
+src="$here/template"
 api="${OLYMPUS_API_URL:-https://api.olympus-ai.xyz}"
 [ -t 0 ] && gui=1 || gui=0
 
@@ -27,6 +28,51 @@ say() {
 fail() {
   say "$1" stop
   exit 1
+}
+
+# Rewrite the credentials file: the profile's api_key replaced right after its header, a new
+# profile appended, every other line kept. Mode 600 in a 700 folder. The key never becomes an
+# argument of a command.
+save_key() (
+  local file="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}" dir tmp line t section="" written=0
+  dir=$(dirname "$file")
+  umask 077
+  mkdir -p "$dir" && chmod 700 "$dir" || return 1
+  tmp=$(mktemp "$dir/.credentials.XXXXXX") || return 1
+  if [ -f "$file" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      t=${line//[[:space:]]/}
+      case "$t" in
+        '['*']')
+          section=${t#\[}; section=${section%\]}
+          printf '%s\n' "$line"
+          if [ "$section" = "$profile" ] && [ "$written" = 0 ]; then
+            printf 'api_key = %s\n' "$key"
+            written=1
+          fi
+          continue ;;
+        api_key=*) [ "$section" = "$profile" ] && continue ;;
+      esac
+      printf '%s\n' "$line"
+    done < "$file" > "$tmp" || { rm -f "$tmp"; return 1; }
+  fi
+  if [ "$written" = 0 ]; then
+    { [ -s "$tmp" ] && echo; printf '[%s]\napi_key = %s\n' "$profile" "$key"; } >> "$tmp"
+  fi
+  chmod 600 "$tmp" && mv "$tmp" "$file" || { rm -f "$tmp"; return 1; }
+)
+
+# The folder: a copy of template/ pinned to the profile. It is the installer's own folder, so
+# its Olympus files are replaced on every run; settings.local.json keeps what else it had.
+setup_folder() {
+  local hooks="$folder/.claude/hooks/olympus" local_file="$folder/.claude/settings.local.json" out
+  rm -rf "$hooks" && mkdir -p "$hooks" || return 1
+  cp "$src/.claude/hooks/olympus/"*.sh "$hooks/" && chmod +x "$hooks/"*.sh || return 1
+  cp "$src/.claude/settings.json" "$folder/.claude/" && cp "$src/.mcp.json" "$folder/" || return 1
+  { echo '<!-- olympus-setup start -->'; cat "$src/CLAUDE.md"; echo '<!-- olympus-setup end -->'; } > "$folder/CLAUDE.md" || return 1
+  out=$(jq --arg p "$profile" '.env.OLYMPUS_PROFILE = $p' "$local_file" 2>/dev/null) \
+    || out=$(jq -n --arg p "$profile" '{env: {OLYMPUS_PROFILE: $p}}') || return 1
+  printf '%s\n' "$out" > "$local_file"
 }
 
 # Prints what the person typed; fails if they pressed Cancel.
@@ -66,13 +112,11 @@ case "$status" in
   *) fail "No se pudo llegar a Olympus (sin internet, o el servidor no respondió). Probá de nuevo en un rato." ;;
 esac
 
-printf '%s\n' "$key" | "$here/configure.sh" --profile "$profile" >/dev/null 2>&1 \
-  || fail "No se pudo guardar la clave en ~/.olympus/credentials."
+save_key || fail "No se pudo guardar la clave en ~/.olympus/credentials."
 unset key
 
 folder="$HOME/Olympus/$name"
-"$here/install.sh" --profile "$profile" "$folder" >/dev/null 2>&1 \
-  || fail "No se pudo preparar la carpeta $folder."
+setup_folder || fail "No se pudo preparar la carpeta $folder."
 
 if [ "$gui" = 1 ]; then
   open "$folder"

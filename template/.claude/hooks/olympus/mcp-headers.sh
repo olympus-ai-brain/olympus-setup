@@ -6,7 +6,7 @@
 . "$(dirname "$0")/lib.sh"
 
 if [ -z "$OLYMPUS_KEY" ]; then
-  echo "olympus: no key; set OLYMPUS_API_KEY or run configure.sh (profile $OLYMPUS_PROFILE_NAME)" >&2
+  echo "olympus: no key; set OLYMPUS_API_KEY or run the Olympus installer (profile $OLYMPUS_PROFILE_NAME)" >&2
   exit 1
 fi
 
