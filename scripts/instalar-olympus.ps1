@@ -1,6 +1,6 @@
-﻿# Double-click installer for Windows. "Instalar Olympus.bat" at the root of the repo runs it.
+﻿# Double-click installer for Windows. "Instalar Olympus (Windows).bat" at the root of the repo runs it.
 #
-# Same job as "Instalar Olympus.command" on a Mac: asks for the company name and the key, checks
+# Same job as "Instalar Olympus (Mac).command" on a Mac: asks for the company name and the key, checks
 # the key against the brain, saves it as that company's profile in %USERPROFILE%\.olympus\credentials,
 # sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
 #
@@ -15,7 +15,7 @@ param([switch]$NoGui)
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$Src = Join-Path $Root 'claude-code'
+$Src = Join-Path $Root 'template'
 $Api = if ($env:OLYMPUS_API_URL) { $env:OLYMPUS_API_URL } else { 'https://api.olympus-ai.xyz' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding $false
@@ -184,7 +184,7 @@ $credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_C
 try { Save-Key $credentials $profileName $key } catch { Fail "No se pudo guardar la clave en $credentials." }
 $key = $null
 
-# --- The folder: a copy of claude-code\ pinned to the profile. It is the installer's own folder,
+# --- The folder: a copy of template\ pinned to the profile. It is the installer's own folder,
 # so its Olympus files are replaced on every run; settings.local.json keeps what else it had.
 $folder = Join-Path $env:USERPROFILE "Olympus\$name"
 try {
