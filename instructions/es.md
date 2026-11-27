@@ -66,8 +66,8 @@ Si te ofrece instalar **Git para Windows**, aceptá: Claude lo necesita para con
 - **Nombre de la empresa:** como quieras llamarla, por ejemplo `Cacta`.
 - **Tu clave:** pegala entera. No se ve mientras la escribís; es normal.
 
-Si ya habías instalado esa empresa, el instalador encuentra la clave guardada: en Mac te pregunta si
-usás esa; en Windows dejá la clave vacía.
+Si ya tenés empresas guardadas, el instalador te las muestra primero: elegí una y no te pide la clave
+(en Windows, dejala vacía). Para una nueva, elegí **Otra empresa…** (en Windows, escribí el nombre).
 
 El instalador revisa que la clave funcione. Si está bien, crea una carpeta **Olympus/Cacta** dentro
 de tu usuario y abre Claude.

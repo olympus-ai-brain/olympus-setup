@@ -53,9 +53,12 @@ function Ask {
   $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
 
   $l1 = New-Object System.Windows.Forms.Label
-  $l1.Text = 'Nombre de la empresa (por ejemplo: Cacta)'
+  $l1.Text = 'Empresa (elegí una guardada o escribí otra)'
   $l1.SetBounds(16, 14, 388, 22)
-  $name = New-Object System.Windows.Forms.TextBox
+  $name = New-Object System.Windows.Forms.ComboBox
+  $name.DropDownStyle = 'DropDown'
+  foreach ($n in $Saved.Keys) { [void]$name.Items.Add($n) }
+  if ($name.Items.Count -gt 0) { $name.SelectedIndex = 0 }
   $name.SetBounds(16, 38, 388, 26)
 
   $l2 = New-Object System.Windows.Forms.Label
@@ -97,6 +100,27 @@ function Winget-Install([string]$Id) {
   if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { return $false }
   & winget.exe install --id $Id -e --silent --accept-source-agreements --accept-package-agreements | Out-Null
   return ($LASTEXITCODE -eq 0)
+}
+
+# Each profile with a key, by the name of the Olympus folder pinned to it (or the profile itself).
+function Saved-Companies([string]$File) {
+  $byName = [ordered]@{}
+  if (-not (Test-Path $File)) { return $byName }
+  $folders = @{}
+  foreach ($d in (Get-ChildItem -Directory (Join-Path $env:USERPROFILE 'Olympus') -ErrorAction SilentlyContinue)) {
+    try { $p = (Get-Content -Raw (Join-Path $d.FullName '.claude\settings.local.json') | ConvertFrom-Json).env.OLYMPUS_PROFILE } catch { $p = $null }
+    if ($p) { $folders[$p] = $d.Name }
+  }
+  $section = ''
+  foreach ($line in [IO.File]::ReadAllLines($File)) {
+    $t = $line -replace '\s', ''
+    if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($t -like 'api_key=*' -and $section) {
+      $n = if ($folders[$section]) { $folders[$section] } else { $section }
+      if (-not $byName.Contains($n)) { $byName[$n] = $section }
+    }
+  }
+  return $byName
 }
 
 # The key saved for the profile, or ''.
@@ -161,6 +185,8 @@ $jqMissing = -not (Get-Command jq.exe -ErrorAction SilentlyContinue)
 if ($jqMissing) { if (Winget-Install 'jqlang.jq') { $jqMissing = $false } }
 
 # --- The two answers.
+$credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_CREDENTIALS_FILE } else { Join-Path $env:USERPROFILE '.olympus\credentials' }
+$Saved = Saved-Companies $credentials
 if ($NoGui) {
   $answers = @{ Name = [Console]::In.ReadLine(); Key = [Console]::In.ReadLine() }
 } else {
@@ -175,11 +201,10 @@ if (-not $name) { Fail 'Falta el nombre de la empresa. Volvé a abrir el instala
 # The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
 $plain = -join ($name.Normalize([Text.NormalizationForm]::FormD).ToCharArray() |
   Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
-$profileName = ($plain.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+$profileName = if ($Saved.Contains($name)) { $Saved[$name] } else { ($plain.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') }
 if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
 
 # An empty key uses the one already saved for this company.
-$credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_CREDENTIALS_FILE } else { Join-Path $env:USERPROFILE '.olympus\credentials' }
 if (-not $key) { $key = Saved-Key $credentials $profileName }
 if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
 

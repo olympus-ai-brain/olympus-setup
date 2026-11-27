@@ -54,8 +54,8 @@ The step-by-step guide for people who do not use the Terminal is in `instruction
 **The installers (double-click).** Unzip this repo and run the one for your computer. It asks for
 the company name and the key, checks the key, saves it as that company's profile, prepares the
 folder `Olympus/<Company>` in your user folder, and opens Claude. Then, in Claude, open the Code tab
-and choose that folder. Run it again for another company. For a company whose key is already saved,
-it offers that key (on Windows, leave the key empty) instead of asking for it again.
+and choose that folder. Run it again for another company. The companies whose key is already saved
+are listed first: picking one asks for nothing else (on Windows, leave the key empty).
 
 | | Mac | Windows |
 |---|---|---|

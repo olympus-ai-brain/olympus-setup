@@ -68,8 +68,8 @@ The installer's windows are in Spanish:
 - **Nombre de la empresa** (company name): whatever you want to call it, for example `Cacta`.
 - **Tu clave de Olympus** (your key): paste it whole. It is hidden while you type; that is normal.
 
-If you already installed that company, the installer finds the saved key: on a Mac it asks whether
-to use it (**Usar la guardada**); on Windows, leave the key empty.
+If you already have companies saved, the installer lists them first: pick one and it does not ask for
+the key (on Windows, leave it empty). For a new one, pick **Otra empresa…** (on Windows, type the name).
 
 The installer checks that the key works. If it does, it creates an **Olympus/Cacta** folder inside
 your user folder and opens Claude.
