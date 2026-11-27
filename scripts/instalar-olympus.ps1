@@ -49,7 +49,7 @@ function Ask {
   $form.FormBorderStyle = 'FixedDialog'
   $form.MaximizeBox = $false
   $form.MinimizeBox = $false
-  $form.ClientSize = New-Object System.Drawing.Size(420, 190)
+  $form.ClientSize = New-Object System.Drawing.Size(420, 210)
   $form.Font = New-Object System.Drawing.Font('Segoe UI', 10)
 
   $l1 = New-Object System.Windows.Forms.Label
@@ -59,20 +59,20 @@ function Ask {
   $name.SetBounds(16, 38, 388, 26)
 
   $l2 = New-Object System.Windows.Forms.Label
-  $l2.Text = 'Tu clave de Olympus (empieza con olk_)'
-  $l2.SetBounds(16, 74, 388, 22)
+  $l2.Text = 'Tu clave de Olympus (empieza con olk_). Si ya la guardaste, dejala vacía.'
+  $l2.SetBounds(16, 74, 388, 40)
   $key = New-Object System.Windows.Forms.TextBox
   $key.UseSystemPasswordChar = $true
-  $key.SetBounds(16, 98, 388, 26)
+  $key.SetBounds(16, 118, 388, 26)
 
   $ok = New-Object System.Windows.Forms.Button
   $ok.Text = 'Seguir'
   $ok.DialogResult = 'OK'
-  $ok.SetBounds(220, 144, 88, 30)
+  $ok.SetBounds(220, 164, 88, 30)
   $cancel = New-Object System.Windows.Forms.Button
   $cancel.Text = 'Cancelar'
   $cancel.DialogResult = 'Cancel'
-  $cancel.SetBounds(316, 144, 88, 30)
+  $cancel.SetBounds(316, 164, 88, 30)
 
   $form.Controls.AddRange(@($l1, $name, $l2, $key, $ok, $cancel))
   $form.AcceptButton = $ok
@@ -97,6 +97,18 @@ function Winget-Install([string]$Id) {
   if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { return $false }
   & winget.exe install --id $Id -e --silent --accept-source-agreements --accept-package-agreements | Out-Null
   return ($LASTEXITCODE -eq 0)
+}
+
+# The key saved for the profile, or ''.
+function Saved-Key([string]$File, [string]$ProfileName) {
+  if (-not (Test-Path $File)) { return '' }
+  $section = ''
+  foreach ($line in [IO.File]::ReadAllLines($File)) {
+    $t = $line -replace '\s', ''
+    if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($t -like 'api_key=*' -and $section -eq $ProfileName) { return $t.Substring(8) }
+  }
+  return ''
 }
 
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new
@@ -159,13 +171,17 @@ $name = ("" + $answers.Name).Trim() -replace '[\\/:*?"<>|]', ''
 $key = ("" + $answers.Key) -replace '\s', ''
 $answers = $null
 if (-not $name) { Fail 'Falta el nombre de la empresa. Volvé a abrir el instalador.' }
-if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
 
 # The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
 $plain = -join ($name.Normalize([Text.NormalizationForm]::FormD).ToCharArray() |
   Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
 $profileName = ($plain.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
 if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
+
+# An empty key uses the one already saved for this company.
+$credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_CREDENTIALS_FILE } else { Join-Path $env:USERPROFILE '.olympus\credentials' }
+if (-not $key) { $key = Saved-Key $credentials $profileName }
+if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
 
 # --- Check the key before saving it.
 try {
@@ -180,7 +196,6 @@ try {
 }
 
 # --- The key, in the same file the bash scripts read (Git Bash's ~ is %USERPROFILE%).
-$credentials = if ($env:OLYMPUS_SHARED_CREDENTIALS_FILE) { $env:OLYMPUS_SHARED_CREDENTIALS_FILE } else { Join-Path $env:USERPROFILE '.olympus\credentials' }
 try { Save-Key $credentials $profileName $key } catch { Fail "No se pudo guardar la clave en $credentials." }
 $key = $null
 
