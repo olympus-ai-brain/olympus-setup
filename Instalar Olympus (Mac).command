@@ -45,6 +45,29 @@ saved_key() {
   done < "$credentials"
 }
 
+# Prints each profile that has a key, one per line.
+saved_profiles() {
+  local line t section=""
+  [ -f "$credentials" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    t=${line//[[:space:]]/}
+    case "$t" in
+      '['*']') section=${t#\[}; section=${section%\]} ;;
+      api_key=*) [ -n "$section" ] && printf '%s\n' "$section" ;;
+    esac
+  done < "$credentials" | awk '!seen[$0]++'
+}
+
+# Prints the name of the ~/Olympus folder pinned to a profile, or the profile itself.
+company_name() {
+  local d
+  for d in "$HOME/Olympus"/*/; do
+    [ "$(jq -r '.env.OLYMPUS_PROFILE // empty' "$d.claude/settings.local.json" 2>/dev/null)" = "$1" ] \
+      && { basename "$d"; return 0; }
+  done
+  printf '%s' "$1"
+}
+
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new
 # profile appended, every other line kept. Mode 600 in a 700 folder. The key never becomes an
 # argument of a command.
@@ -97,8 +120,30 @@ ask() {
   osascript -e "text returned of (display dialog $(as_quote "$1") with title \"Olympus\" default answer \"\" $hidden buttons {\"Cancelar\", \"Seguir\"} default button 2)" 2>/dev/null
 }
 
+command -v jq >/dev/null 2>&1 || fail "Falta jq, que viene con macOS 15 o más nuevo. Actualizá macOS o pedile ayuda a quien te pasó Olympus."
+
+# A company whose key is saved is picked from a list; "Otra empresa…" asks for a new one.
+other="Otra empresa…"
+name=""
+profile=""
 if [ "$gui" = 1 ]; then
-  name=$(ask "Nombre de la empresa (por ejemplo: Pied Piper)") || exit 0
+  profiles=()
+  while IFS= read -r p; do profiles+=("$p"); done < <(saved_profiles)
+  if [ ${#profiles[@]} -gt 0 ]; then
+    names=()
+    items=""
+    for p in "${profiles[@]}"; do
+      n=$(company_name "$p")
+      names+=("$n")
+      items+="$(as_quote "$n"), "
+    done
+    picked=$(osascript -e "choose from list {${items}$(as_quote "$other")} with title \"Olympus\" with prompt \"¿Qué empresa instalo?\" default items {$(as_quote "${names[0]}")} OK button name \"Seguir\" cancel button name \"Cancelar\"" 2>/dev/null) || exit 0
+    [ "$picked" = false ] && exit 0
+    for i in "${!names[@]}"; do
+      [ "${names[$i]}" = "$picked" ] && { name=$picked; profile=${profiles[$i]}; break; }
+    done
+  fi
+  [ -n "$name" ] || name=$(ask "Nombre de la empresa (por ejemplo: Pied Piper)") || exit 0
 else
   IFS= read -r name || name=""
 fi
@@ -107,14 +152,16 @@ name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$/
 
 # The profile: the name without accents, in lowercase, with dashes (Café Martínez -> cafe-martinez).
 # macOS's iconv writes é as 'e and ñ as ~n, so the marks are dropped after it.
-profile=$(printf '%s' "$name" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr -d "'\`^~\"" | tr '[:upper:]' '[:lower:]' \
+[ -n "$profile" ] || profile=$(printf '%s' "$name" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | tr -d "'\`^~\"" | tr '[:upper:]' '[:lower:]' \
   | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
 [ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
 
 # A key already saved for this company is offered first. Without a screen, an empty second line uses it.
 saved=$(saved_key)
 key=""
-if [ "$gui" = 1 ]; then
+if [ "$gui" = 1 ] && [ "$profile" = "${profiles[$i]:-}" ] && [ -n "$saved" ]; then
+  key=$saved
+elif [ "$gui" = 1 ]; then
   if [ -n "$saved" ]; then
     choice=$(osascript -e "button returned of (display dialog $(as_quote "Ya hay una clave guardada para $name. ¿Usás esa?") with title \"Olympus\" buttons {\"Poner otra\", \"Usar la guardada\"} default button 2)" 2>/dev/null) || exit 0
     [ "$choice" = "Usar la guardada" ] && key=$saved
@@ -128,7 +175,6 @@ unset saved
 key=${key//[[:space:]]/}
 [ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
-command -v jq >/dev/null 2>&1 || fail "Falta jq, que viene con macOS 15 o más nuevo. Actualizá macOS o pedile ayuda a quien te pasó Olympus."
 
 # Check the key before saving it. The header reaches curl on stdin, never as an argument.
 status=$(printf 'Authorization: Bearer %s\n' "$key" \
