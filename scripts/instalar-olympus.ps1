@@ -251,12 +251,14 @@ try {
 
 if (-not $NoGui) {
   Start-Process explorer.exe $folder
+  # The link the Finder's "New Claude Code Session Here" uses on a Mac; not documented, so the app alone is the fallback.
   $app = Join-Path $env:LOCALAPPDATA 'AnthropicClaude\claude.exe'
-  if (Test-Path $app) { Start-Process $app }
+  try { Start-Process ('claude://code/new?folder=' + [Uri]::EscapeDataString($folder) + '&source=services') }
+  catch { if (Test-Path $app) { Start-Process $app } }
 }
 
 $done = "Listo. Olympus de $name quedó en la carpeta Olympus\$name (dentro de tu usuario).`n`n" +
-  "En Claude, abrí la pestaña Code y elegí esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.`n`n" +
+  "Claude se abre en esa carpeta, en una sesión de Claude Code. Si no, en Claude abrí la pestaña Code y elegí esa carpeta. La primera vez te pregunta si confiás en la carpeta y si aprobás el servidor olympus: decile que sí a las dos.`n`n" +
   "Para otra empresa, volvé a abrir este instalador."
 if ($jqMissing) {
   $done += "`n`nNota: no se pudo instalar jq, así que Olympus funciona pero no registra el uso. Avisale a quien te pasó Olympus."
