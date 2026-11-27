@@ -1,6 +1,6 @@
-﻿# Double-click installer for Windows. "Instalar Olympus.bat" at the root of the repo runs it.
+﻿# Double-click installer for Windows. "Instalar Olympus (Windows).bat" at the root of the repo runs it.
 #
-# Same job as "Instalar Olympus.command" on a Mac: asks for the company name and the key, checks
+# Same job as "Instalar Olympus (Mac).command" on a Mac: asks for the company name and the key, checks
 # the key against the brain, saves it as that company's profile in %USERPROFILE%\.olympus\credentials,
 # sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
 #

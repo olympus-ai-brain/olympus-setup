@@ -58,7 +58,7 @@ and choose that folder. Run it again for another company.
 
 | | Mac | Windows |
 |---|---|---|
-| File | `Instalar Olympus.command` | `Instalar Olympus.bat` (runs `scripts/instalar-olympus.ps1`) |
+| File | `Instalar Olympus (Mac).command` | `Instalar Olympus (Windows).bat` (runs `scripts/instalar-olympus.ps1`) |
 | Needs | macOS 15 or newer (it includes `jq`) | Git for Windows and `jq`; the installer offers to install both with `winget` |
 | Blocked the first time? | It is not signed: System Settings > Privacy & Security > "Open Anyway" | SmartScreen: "More info" > "Run anyway" |
 
@@ -68,7 +68,7 @@ The Windows installer has not been tried on a Windows machine yet.
 
 Without a screen (stdin piped), the Mac installer reads the two answers from stdin instead of
 dialogs:
-`printf 'Cacta\nolk_...\n' | ./Instalar\ Olympus.command`.
+`printf 'Cacta\nolk_...\n' | ./"Instalar Olympus (Mac).command"`.
 
 ### Keys and profiles: one per company brain
 
@@ -148,8 +148,8 @@ The hooks run the same way headless as interactively.
 ## Layout
 
 ```
-Instalar Olympus.command           double-click installer for macOS (asks the company and the key)
-Instalar Olympus.bat               double-click installer for Windows
+Instalar Olympus (Mac).command     double-click installer for macOS (asks the company and the key)
+Instalar Olympus (Windows).bat     double-click installer for Windows
 instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
 scripts/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
 template/                          what the installers copy into ~/Olympus/<Company>
