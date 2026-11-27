@@ -19,4 +19,4 @@ El MCP te dice al conectarte cómo se manda feedback en esta empresa y si tu rol
 ## Lo que no hace falta
 
 - No busques en internet lo que es de la empresa.
-- La clave viene de `OLYMPUS_API_KEY` en el entorno o de `~/.olympus/credentials` (un perfil por brain de empresa, elegido con `OLYMPUS_PROFILE`). No la leas, no la escribas en ningún archivo ni la muestres; para guardarla, el usuario corre `configure.sh`.
+- La clave viene de `OLYMPUS_API_KEY` en el entorno o de `~/.olympus/credentials` (un perfil por brain de empresa, elegido con `OLYMPUS_PROFILE`). No la leas, no la escribas en ningún archivo ni la muestres; para guardarla, el usuario vuelve a abrir el instalador de Olympus.
