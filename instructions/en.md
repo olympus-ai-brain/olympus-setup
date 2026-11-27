@@ -47,16 +47,16 @@ Download the zip of this repository you were given and unzip it (double-click th
 
 ### 2. Open it
 
-**On a Mac:** double-click **Instalar Olympus.command**.
+**On a Mac:** double-click **Instalar Olympus (Mac).command**.
 
 If a warning says the developer cannot be verified:
 1. Open **System Settings > Privacy & Security**.
-2. Scroll to the bottom and click **Open Anyway** next to "Instalar Olympus.command".
+2. Scroll to the bottom and click **Open Anyway** next to "Instalar Olympus (Mac).command".
 3. Confirm with your Mac password.
 
 It needs macOS 15 or newer.
 
-**On Windows:** double-click **Instalar Olympus.bat**.
+**On Windows:** double-click **Instalar Olympus (Windows).bat**.
 
 If "Windows protected your PC" appears, click **More info**, then **Run anyway**.
 If it offers to install **Git for Windows**, accept: Claude needs it to connect to Olympus.

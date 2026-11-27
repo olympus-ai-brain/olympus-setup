@@ -1,7 +1,8 @@
 # olympus-setup
 
 The company setup each person installs in their copilot to use their company's Olympus brain.
-One adapter per copilot; this first version has the Claude Code one, in `claude-code/`.
+One adapter per copilot; this first version has the Claude Code one: the installers copy
+`template/` into a folder per company.
 
 It does three things:
 
@@ -43,10 +44,9 @@ A connector you already have for another company's brain stays as it is; add thi
 
 ### 2. Claude Code: a folder per company
 
-Claude Code has to be opened in a folder set up for Olympus: `claude-code/` in this repo, a folder
-made by an installer, or a project where you ran `install.sh`. That folder holds what connects the
-brain (`.mcp.json`), the rules (`CLAUDE.md`) and the hooks; Claude Code opened anywhere else has
-none of it. Nothing is set up under Customize > Connectors for Claude Code.
+Claude Code has to be opened in a folder set up for Olympus, made by an installer. That folder holds
+what connects the brain (`.mcp.json`), the rules (`CLAUDE.md`) and the hooks; Claude Code opened
+anywhere else has none of it. Nothing is set up under Customize > Connectors for Claude Code.
 
 The step-by-step guide for people who do not use the Terminal is in `instructions/`, in
 [Spanish](instructions/es.md) and [English](instructions/en.md).
@@ -58,7 +58,7 @@ and choose that folder. Run it again for another company.
 
 | | Mac | Windows |
 |---|---|---|
-| File | `Instalar Olympus.command` | `Instalar Olympus.bat` (runs `windows/instalar-olympus.ps1`) |
+| File | `Instalar Olympus (Mac).command` | `Instalar Olympus (Windows).bat` (runs `scripts/instalar-olympus.ps1`) |
 | Needs | macOS 15 or newer (it includes `jq`) | Git for Windows and `jq`; the installer offers to install both with `winget` |
 | Blocked the first time? | It is not signed: System Settings > Privacy & Security > "Open Anyway" | SmartScreen: "More info" > "Run anyway" |
 
@@ -66,19 +66,23 @@ On Windows, Claude Code runs hooks and the MCP headers helper with Git Bash, so 
 same bash scripts as on a Mac, and the key goes to the same `%USERPROFILE%\.olympus\credentials`.
 The Windows installer has not been tried on a Windows machine yet.
 
-**By hand (Terminal).** You need `jq` for the usage logs (`brew install jq`; macOS already has `curl`).
+Without a screen (stdin piped), the Mac installer reads the two answers from stdin instead of
+dialogs:
+`printf 'Cacta\nolk_...\n' | ./"Instalar Olympus (Mac).command"`.
 
-1. Clone this repo.
-2. Save your key. It goes to `~/.olympus/credentials`, the way the AWS CLI keeps its credentials:
+### Keys and profiles: one per company brain
 
-   ```bash
-   ./configure.sh
-   ```
+The installer saves each company's key as its own profile in `~/.olympus/credentials`, the way the
+AWS CLI keeps its credentials, and pins that company's folder to it:
 
-   It asks for the key without showing it and must print `Saved the key of profile [default]`.
-3. Quit Claude completely (Cmd+Q, closing the window is not enough) and open it again.
-4. Open the `claude-code/` folder of this repo in Claude Code. The first time it asks you to trust
-   the folder and to approve the `olympus` server: say yes to both.
+```ini
+# ~/.olympus/credentials (mode 600; running the installer again replaces that profile's key and keeps the rest)
+[default]
+api_key = olk_...
+
+[cacta]
+api_key = olk_...
+```
 
 Why a file and not `~/.zshrc`: only the Terminal reads `~/.zshrc`. The app and VS Code start
 without it, so the key arrives empty and the brain answers "invalid credential". The MCP server
@@ -88,53 +92,19 @@ however Claude Code was opened, and the key stays out of the environment of ever
 If no key is found, Claude Code still starts; the server shows as not connected and the
 session-start hook tells the model why.
 
-### Keys and profiles: one per company brain
-
-Each key belongs to one company's brain. If you work with more than one, save each key in its own
-profile:
-
-```bash
-./configure.sh --profile cacta
-```
-
-```ini
-# ~/.olympus/credentials (mode 600, written by configure.sh; other profiles are kept)
-[default]
-api_key = olk_...
-
-[cacta]
-api_key = olk_...
-```
-
 Which key a session uses, first match wins:
 
 1. `OLYMPUS_API_KEY` in the environment: for CI or a one-off run.
-2. The profile named by `OLYMPUS_PROFILE`. A project's `.claude/settings.local.json` (written by
-   `install.sh --profile`) wins over the shell's.
+2. The profile named by `OLYMPUS_PROFILE`. The folder's `.claude/settings.local.json` (written by
+   the installer) wins over the shell's.
 3. The `[default]` profile.
 
 Do not put `OLYMPUS_API_KEY` in `~/.zshrc` or in the `env` of `~/.claude/settings.json`: from there
 it reaches every project and overrides the profiles. If an older version of this README had you do
-that, remove it and run `configure.sh` instead.
+that, remove it and run the installer instead.
 
 `OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file. Optional: `OLYMPUS_MCP_URL` and
 `OLYMPUS_API_URL` override the servers for a company that runs Olympus in its own account.
-
-### Inside one of your own projects
-
-To use the brain from a project you already have, instead of the `claude-code/` folder, the install
-script adds the setup without removing what is there:
-
-```bash
-./install.sh /path/to/your/project
-./install.sh --profile cacta /path/to/your/project    # pin the project to one company's brain
-```
-
-It copies the hooks to `.claude/hooks/olympus/`, adds the `olympus` server to `.mcp.json`, merges the
-permissions and hooks into `.claude/settings.json`, and appends the Olympus section to `CLAUDE.md`
-between two markers. With `--profile` it also writes `env.OLYMPUS_PROFILE` to
-`.claude/settings.local.json` (personal, not committed). Run it again to update; it replaces its own
-parts and leaves yours.
 
 ## What the hooks send
 
@@ -178,15 +148,16 @@ The hooks run the same way headless as interactively.
 ## Layout
 
 ```
-claude-code/                       the Claude Code adapter
+Instalar Olympus (Mac).command     double-click installer for macOS (asks the company and the key)
+Instalar Olympus (Windows).bat     double-click installer for Windows
+instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
+scripts/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
+template/                          what the installers copy into ~/Olympus/<Company>
   .mcp.json                        the olympus MCP server, key from mcp-headers.sh
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), hooks
   .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq) and the MCP headers helper
-Instalar Olympus.command           double-click installer for macOS (asks the company and the key)
-Instalar Olympus.bat               double-click installer for Windows
-windows/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
-instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
-configure.sh                       saves a key in ~/.olympus/credentials, one profile per brain
-install.sh                         adds the adapter to an existing project
 ```
+
+At the root is only what a person opens after unzipping. The Windows installer is a `.bat` that
+runs the `.ps1`, because double-clicking a `.ps1` opens it in Notepad instead of running it.
