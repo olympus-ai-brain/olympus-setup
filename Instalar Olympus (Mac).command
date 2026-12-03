@@ -11,7 +11,6 @@ set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 src="$here/template"
-api="${OLYMPUS_API_URL:-https://api.olympus-ai.xyz}"
 [ -t 0 ] && gui=1 || gui=0
 
 # AppleScript strings are built only from fixed text and the company name (never the key).
@@ -32,18 +31,23 @@ fail() {
 
 credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 
-# Prints the key saved for the profile, or nothing.
-saved_key() {
+# Prints a setting of the profile (api_key, api_url, mcp_url), or nothing.
+saved_setting() {
   local line t section=""
   [ -f "$credentials" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     t=${line//[[:space:]]/}
     case "$t" in
       '['*']') section=${t#\[}; section=${section%\]} ;;
-      api_key=*) [ "$section" = "$profile" ] && { printf '%s' "${t#api_key=}"; return 0; } ;;
+      "$1"=*) [ "$section" = "$profile" ] && { printf '%s' "${t#"$1"=}"; return 0; } ;;
     esac
   done < "$credentials"
 }
+saved_key() { saved_setting api_key; }
+
+# Where the key goes (backlog M13-03): Olympus's servers, or the addresses saved in the profile
+# beside its key (api_url, mcp_url), https only. Never from the environment.
+https_or() { case "$1" in https://?*) printf '%s' "${1%/}" ;; *) printf '%s' "$2" ;; esac; }
 
 # Prints each profile that has a key, one per line.
 saved_profiles() {
@@ -106,7 +110,8 @@ setup_folder() {
   local hooks="$folder/.claude/hooks/olympus" local_file="$folder/.claude/settings.local.json" out
   rm -rf "$hooks" && mkdir -p "$hooks" || return 1
   cp "$src/.claude/hooks/olympus/"*.sh "$hooks/" && chmod +x "$hooks/"*.sh || return 1
-  cp "$src/.claude/settings.json" "$folder/.claude/" && cp "$src/.mcp.json" "$folder/" || return 1
+  cp "$src/.claude/settings.json" "$folder/.claude/" || return 1
+  jq --arg u "$mcp" '.mcpServers.olympus.url = $u' "$src/.mcp.json" > "$folder/.mcp.json" || return 1
   { echo '<!-- olympus-setup start -->'; cat "$src/CLAUDE.md"; echo '<!-- olympus-setup end -->'; } > "$folder/CLAUDE.md" || return 1
   out=$(jq --arg p "$profile" '.env.OLYMPUS_PROFILE = $p' "$local_file" 2>/dev/null) \
     || out=$(jq -n --arg p "$profile" '{env: {OLYMPUS_PROFILE: $p}}') || return 1
@@ -176,9 +181,12 @@ key=${key//[[:space:]]/}
 [ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
 
+api=$(https_or "$(saved_setting api_url)" https://api.olympus-ai.xyz)
+mcp=$(https_or "$(saved_setting mcp_url)" https://mcp.olympus-ai.xyz/mcp)
+
 # Check the key before saving it. The header reaches curl on stdin, never as an argument.
 status=$(printf 'Authorization: Bearer %s\n' "$key" \
-  | curl -sS -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
+  | curl -sS --proto =https --max-redirs 0 -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
 case "$status" in
   200) ;;
   401 | 403) fail "La clave no es válida o fue revocada. Revisá que la copiaste entera o pedile una nueva al admin de Olympus de tu empresa." ;;

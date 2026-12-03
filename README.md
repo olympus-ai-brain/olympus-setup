@@ -104,8 +104,24 @@ Do not put `OLYMPUS_API_KEY` in `~/.zshrc` or in the `env` of `~/.claude/setting
 it reaches every project and overrides the profiles. If an older version of this README had you do
 that, remove it and run the installer instead.
 
-`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file. Optional: `OLYMPUS_MCP_URL` and
-`OLYMPUS_API_URL` override the servers for a company that runs Olympus in its own account.
+`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file.
+
+**The key goes only to Olympus.** The hooks, the MCP headers helper and the installers send it only
+to `https://*.olympus-ai.xyz`. A company that runs Olympus in its own account (or a local stack)
+puts its addresses in the profile, beside the key they are for; never in a variable, since a
+project's `.claude/settings.json` can set those:
+
+```ini
+[cliente]
+api_key = olk_...
+api_url = https://olympus.cliente.com
+mcp_url = https://mcp.olympus.cliente.com/mcp
+```
+
+Then run the installer again for that company: it writes `mcp_url` into the folder's `.mcp.json`.
+An address in the profile must be https; one that is not sends nothing. A key from
+`OLYMPUS_API_KEY` goes only to Olympus's own servers, never to a profile's address. `OLYMPUS_API_URL`
+and `OLYMPUS_MCP_URL` are no longer read.
 
 ## What the hooks send
 
