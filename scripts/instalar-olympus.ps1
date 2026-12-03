@@ -137,9 +137,9 @@ function Saved-Setting([string]$File, [string]$ProfileName, [string]$Name) {
 function Saved-Key([string]$File, [string]$ProfileName) { Saved-Setting $File $ProfileName 'api_key' }
 
 # Where the key goes (backlog M13-03): Olympus's servers, or the addresses saved in the profile
-# beside its key, https only. Never from the environment.
+# beside its key: https, or http to this machine. Never from the environment.
 function Https-Or([string]$Url, [string]$Default) {
-  if ($Url -match '^https://.+') { return $Url.TrimEnd('/') } else { return $Default }
+  if ($Url -notmatch '@' -and $Url -match '^(https://.+|http://(127\.0\.0\.1|localhost)([:/].*)?)$') { return $Url.TrimEnd('/') } else { return $Default }
 }
 
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new

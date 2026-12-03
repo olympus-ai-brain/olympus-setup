@@ -12,7 +12,7 @@ case "$(cat)" in *olk_test*) echo "$url" >> "$CURL_LOG" ;; esac
 printf '{}'
 CURL
 chmod +x "$tmp/bin/curl"
-printf '[acme]\napi_key = olk_test\n\n[own]\napi_key = olk_test\napi_url = https://olympus.client.example\nmcp_url = https://mcp.client.example/mcp\n\n[plain]\napi_key = olk_test\napi_url = http://olympus.client.example\n' > "$tmp/home/.olympus/credentials"
+printf '[acme]\napi_key = olk_test\n\n[own]\napi_key = olk_test\napi_url = https://olympus.client.example\nmcp_url = https://mcp.client.example/mcp\n\n[plain]\napi_key = olk_test\napi_url = http://olympus.client.example\n\n[local]\napi_key = olk_test\napi_url = http://localhost:3000\nmcp_url = http://localhost:3100/mcp\n' > "$tmp/home/.olympus/credentials"
 hooks=template/.claude/hooks/olympus
 failed=0
 
@@ -35,6 +35,7 @@ expect() {
 expect "a project's OLYMPUS_API_URL is ignored" "$(sent_to OLYMPUS_PROFILE=acme OLYMPUS_API_URL=https://evil.example)" https://api.olympus-ai.xyz/v1/me
 expect "the profile's own api_url" "$(sent_to OLYMPUS_PROFILE=own)" https://olympus.client.example/v1/me
 expect "a profile's http address sends nothing" "$(sent_to OLYMPUS_PROFILE=plain)" nowhere
+expect "a profile's http to this machine (a local stack)" "$(sent_to OLYMPUS_PROFILE=local)" http://localhost:3000/v1/me
 expect "OLYMPUS_API_KEY goes only to Olympus" "$(sent_to OLYMPUS_API_KEY=olk_test OLYMPUS_PROFILE=own)" https://api.olympus-ai.xyz/v1/me
 expect "helper: Olympus's MCP" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz/mcp)" key
 expect "helper: another address" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://evil.example/mcp)" none
@@ -42,6 +43,7 @@ expect "helper: Olympus's name in the path" "$(helper OLYMPUS_PROFILE=acme CLAUD
 expect "helper: Olympus's name as a prefix" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz.evil.example/mcp)" none
 expect "helper: http" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=http://mcp.olympus-ai.xyz/mcp)" none
 expect "helper: the profile's own mcp_url" "$(helper OLYMPUS_PROFILE=own CLAUDE_CODE_MCP_SERVER_URL=https://mcp.client.example/mcp)" key
+expect "helper: the profile's own local mcp_url" "$(helper OLYMPUS_PROFILE=local CLAUDE_CODE_MCP_SERVER_URL=http://localhost:3100/mcp)" key
 expect "helper: another profile's mcp_url" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.client.example/mcp)" none
 expect ".mcp.json reads no variable for its address" "$(jq -r .mcpServers.olympus.url template/.mcp.json)" https://mcp.olympus-ai.xyz/mcp
 exit $failed

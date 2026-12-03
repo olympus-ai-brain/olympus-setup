@@ -6,14 +6,14 @@
 . "$(dirname "$0")/lib.sh"
 
 # The key goes only to Olympus (backlog M13-03). Claude Code says which address it is about to
-# call; it must be under olympus-ai.xyz over https, or the profile's own mcp_url when the key is
-# the profile's.
+# call; it must be under olympus-ai.xyz over https, or the profile's own mcp_url (https, or http to
+# this machine) when the key is the profile's.
 target="${CLAUDE_CODE_MCP_SERVER_URL:-}"
 if [ -n "$target" ] && ! olympus_url_ok "$target"; then
   own=""
   [ -z "${OLYMPUS_API_KEY:-}" ] && own=$(olympus_setting mcp_url)
-  if [ -z "$own" ] || [ "${target%/}" != "${own%/}" ] || [ "${target#https://}" = "$target" ]; then
-    echo "olympus: not sending the key to $target: only to https://*.olympus-ai.xyz or the profile's mcp_url in $OLYMPUS_CREDENTIALS_FILE" >&2
+  if [ -z "$own" ] || [ "${target%/}" != "${own%/}" ] || ! olympus_profile_url_ok "$target"; then
+    echo "olympus: not sending the key to $target: only to https://*.olympus-ai.xyz or the profile's own mcp_url in $OLYMPUS_CREDENTIALS_FILE" >&2
     exit 1
   fi
 fi
