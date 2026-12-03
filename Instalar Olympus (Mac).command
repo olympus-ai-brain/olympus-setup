@@ -46,8 +46,14 @@ saved_setting() {
 saved_key() { saved_setting api_key; }
 
 # Where the key goes (backlog M13-03): Olympus's servers, or the addresses saved in the profile
-# beside its key (api_url, mcp_url), https only. Never from the environment.
-https_or() { case "$1" in https://?*) printf '%s' "${1%/}" ;; *) printf '%s' "$2" ;; esac; }
+# beside its key (api_url, mcp_url): https, or http to this machine. Never from the environment.
+https_or() {
+  case "$1" in
+    *@*) printf '%s' "$2" ;;
+    https://?* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) printf '%s' "${1%/}" ;;
+    *) printf '%s' "$2" ;;
+  esac
+}
 
 # Prints each profile that has a key, one per line.
 saved_profiles() {
@@ -186,7 +192,7 @@ mcp=$(https_or "$(saved_setting mcp_url)" https://mcp.olympus-ai.xyz/mcp)
 
 # Check the key before saving it. The header reaches curl on stdin, never as an argument.
 status=$(printf 'Authorization: Bearer %s\n' "$key" \
-  | curl -sS --proto =https --max-redirs 0 -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
+  | curl -sS --max-redirs 0 -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
 case "$status" in
   200) ;;
   401 | 403) fail "La clave no es válida o fue revocada. Revisá que la copiaste entera o pedile una nueva al admin de Olympus de tu empresa." ;;

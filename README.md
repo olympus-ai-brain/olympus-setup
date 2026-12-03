@@ -119,7 +119,8 @@ mcp_url = https://mcp.olympus.cliente.com/mcp
 ```
 
 Then run the installer again for that company: it writes `mcp_url` into the folder's `.mcp.json`.
-An address in the profile must be https; one that is not sends nothing. A key from
+An address in the profile must be https, or http to this machine (`http://localhost:3000` for a
+local stack); any other sends nothing. A key from
 `OLYMPUS_API_KEY` goes only to Olympus's own servers, never to a profile's address. `OLYMPUS_API_URL`
 and `OLYMPUS_MCP_URL` are no longer read.
 

@@ -23,6 +23,16 @@ olympus_url_ok() {
   return 1
 }
 
+# An address the person saved in their profile: https, or http to this machine (a local stack).
+olympus_profile_url_ok() {
+  case "$1" in
+    *@*) return 1 ;;
+    https://?*) return 0 ;;
+    http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) return 0 ;;
+  esac
+  return 1
+}
+
 # Reads one setting of the profile from the credentials file, the way the AWS CLI reads its
 # credentials: name = value under [$OLYMPUS_PROFILE] (default: [default]). Pure bash, so the key
 # never reaches another process's argv.
@@ -54,12 +64,12 @@ olympus_key() {
   olympus_setting api_key
 }
 
-# Where the key goes: the profile's api_url when the key is the profile's own and the address is
-# https; otherwise Olympus's. An address that breaks the rule sends nothing (empty).
+# Where the key goes: the profile's api_url when the key is the profile's own and the address
+# passes olympus_profile_url_ok; otherwise Olympus's. One that breaks the rule sends nothing (empty).
 olympus_api_url() {
   local url
   if [ -z "${OLYMPUS_API_KEY:-}" ] && url=$(olympus_setting api_url); then
-    case "$url" in https://?*) printf '%s' "${url%/}" ;; esac
+    olympus_profile_url_ok "$url" && printf '%s' "${url%/}"
     return 0
   fi
   printf '%s' "$OLYMPUS_DEFAULT_API_URL"
@@ -82,7 +92,7 @@ olympus_auth() {
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  olympus_auth | curl -sS --proto =https --max-redirs 0 -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
+  olympus_auth | curl -sS --max-redirs 0 -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -90,7 +100,7 @@ olympus_get() {
 olympus_post() {
   olympus_ready || return 0
   (
-    olympus_auth | curl -sS --proto =https --max-redirs 0 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
+    olympus_auth | curl -sS --max-redirs 0 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
       -H @- -H 'Content-Type: application/json' \
       --data-binary "$2" >/dev/null 2>&1 &
   )
