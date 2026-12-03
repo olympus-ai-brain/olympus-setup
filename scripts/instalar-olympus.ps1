@@ -16,7 +16,6 @@ param([switch]$NoGui)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Src = Join-Path $Root 'template'
-$Api = if ($env:OLYMPUS_API_URL) { $env:OLYMPUS_API_URL } else { 'https://api.olympus-ai.xyz' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 
@@ -124,15 +123,23 @@ function Saved-Companies([string]$File) {
 }
 
 # The key saved for the profile, or ''.
-function Saved-Key([string]$File, [string]$ProfileName) {
+# A setting of the profile (api_key, api_url, mcp_url), or ''.
+function Saved-Setting([string]$File, [string]$ProfileName, [string]$Name) {
   if (-not (Test-Path $File)) { return '' }
   $section = ''
   foreach ($line in [IO.File]::ReadAllLines($File)) {
     $t = $line -replace '\s', ''
     if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -like 'api_key=*' -and $section -eq $ProfileName) { return $t.Substring(8) }
+    if ($t -like "$Name=*" -and $section -eq $ProfileName) { return $t.Substring($Name.Length + 1) }
   }
   return ''
+}
+function Saved-Key([string]$File, [string]$ProfileName) { Saved-Setting $File $ProfileName 'api_key' }
+
+# Where the key goes (backlog M13-03): Olympus's servers, or the addresses saved in the profile
+# beside its key, https only. Never from the environment.
+function Https-Or([string]$Url, [string]$Default) {
+  if ($Url -match '^https://.+') { return $Url.TrimEnd('/') } else { return $Default }
 }
 
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new
@@ -208,9 +215,12 @@ if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa
 if (-not $key) { $key = Saved-Key $credentials $profileName }
 if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
 
+$Api = Https-Or (Saved-Setting $credentials $profileName 'api_url') 'https://api.olympus-ai.xyz'
+$Mcp = Https-Or (Saved-Setting $credentials $profileName 'mcp_url') 'https://mcp.olympus-ai.xyz/mcp'
+
 # --- Check the key before saving it.
 try {
-  $null = Invoke-WebRequest -Uri "$Api/v1/me" -Headers @{ Authorization = "Bearer $key" } -UseBasicParsing -TimeoutSec 10
+  $null = Invoke-WebRequest -Uri "$Api/v1/me" -Headers @{ Authorization = "Bearer $key" } -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 0
 } catch {
   $status = 0
   if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
@@ -234,7 +244,8 @@ try {
   New-Item -ItemType Directory -Force -Path $hooks | Out-Null
   Copy-Item (Join-Path $Src '.claude\hooks\olympus\*') $hooks -Force
   Copy-Item (Join-Path $Src '.claude\settings.json') $claude -Force
-  Copy-Item (Join-Path $Src '.mcp.json') $folder -Force
+  $mcpJson = [IO.File]::ReadAllText((Join-Path $Src '.mcp.json')).Replace('https://mcp.olympus-ai.xyz/mcp', $Mcp)
+  [IO.File]::WriteAllText((Join-Path $folder '.mcp.json'), $mcpJson, $Utf8)
   $md = "<!-- olympus-setup start -->`n" + [IO.File]::ReadAllText((Join-Path $Src 'CLAUDE.md')).TrimEnd() + "`n<!-- olympus-setup end -->`n"
   [IO.File]::WriteAllText((Join-Path $folder 'CLAUDE.md'), $md, $Utf8)
 

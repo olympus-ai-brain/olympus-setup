@@ -1,0 +1,47 @@
+#!/bin/bash
+# The key goes only to Olympus (backlog M13-03). Runs the hooks and the MCP headers helper under a
+# throwaway HOME, with a fake curl that records where the key would go; nothing reaches the network.
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/home/.olympus" "$tmp/bin"
+cat > "$tmp/bin/curl" <<'CURL'
+#!/bin/bash
+url=""; for a in "$@"; do case "$a" in http*) url=$a ;; esac; done
+case "$(cat)" in *olk_test*) echo "$url" >> "$CURL_LOG" ;; esac
+printf '{}'
+CURL
+chmod +x "$tmp/bin/curl"
+printf '[acme]\napi_key = olk_test\n\n[own]\napi_key = olk_test\napi_url = https://olympus.client.example\nmcp_url = https://mcp.client.example/mcp\n\n[plain]\napi_key = olk_test\napi_url = http://olympus.client.example\n' > "$tmp/home/.olympus/credentials"
+hooks=template/.claude/hooks/olympus
+failed=0
+
+# Where a hook's GET sends the key: the address, or "nowhere".
+sent_to() {
+  : > "$tmp/log"
+  env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" "$@" bash -c ". $hooks/lib.sh; olympus_get /v1/me >/dev/null"
+  [ -s "$tmp/log" ] && cat "$tmp/log" || echo nowhere
+}
+# Whether the headers helper hands the key over for the address Claude Code says it calls.
+helper() {
+  local out
+  out=$(env -i HOME="$tmp/home" PATH=/usr/bin:/bin "$@" bash "$hooks/mcp-headers.sh" 2>/dev/null)
+  case "$out" in *olk_test*) echo key ;; *) echo none ;; esac
+}
+expect() {
+  if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got $2, want $3"; failed=1; fi
+}
+
+expect "a project's OLYMPUS_API_URL is ignored" "$(sent_to OLYMPUS_PROFILE=acme OLYMPUS_API_URL=https://evil.example)" https://api.olympus-ai.xyz/v1/me
+expect "the profile's own api_url" "$(sent_to OLYMPUS_PROFILE=own)" https://olympus.client.example/v1/me
+expect "a profile's http address sends nothing" "$(sent_to OLYMPUS_PROFILE=plain)" nowhere
+expect "OLYMPUS_API_KEY goes only to Olympus" "$(sent_to OLYMPUS_API_KEY=olk_test OLYMPUS_PROFILE=own)" https://api.olympus-ai.xyz/v1/me
+expect "helper: Olympus's MCP" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz/mcp)" key
+expect "helper: another address" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://evil.example/mcp)" none
+expect "helper: Olympus's name in the path" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://evil.example/a.olympus-ai.xyz)" none
+expect "helper: Olympus's name as a prefix" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz.evil.example/mcp)" none
+expect "helper: http" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=http://mcp.olympus-ai.xyz/mcp)" none
+expect "helper: the profile's own mcp_url" "$(helper OLYMPUS_PROFILE=own CLAUDE_CODE_MCP_SERVER_URL=https://mcp.client.example/mcp)" key
+expect "helper: another profile's mcp_url" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.client.example/mcp)" none
+expect ".mcp.json reads no variable for its address" "$(jq -r .mcpServers.olympus.url template/.mcp.json)" https://mcp.olympus-ai.xyz/mcp
+exit $failed
