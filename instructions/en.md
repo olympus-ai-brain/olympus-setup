@@ -2,7 +2,8 @@
 
 Olympus is your company's brain: clients, products, processes and policies in one place.
 This guide connects your Claude to that brain so you can ask it about the company.
-It takes about 5 minutes and needs no programming.
+It takes about 5 minutes and needs no programming. To learn more about Olympus, see
+[olympus-ai.xyz](https://olympus-ai.xyz).
 
 [Versión en castellano](es.md)
 

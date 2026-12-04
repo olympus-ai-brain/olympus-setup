@@ -1,8 +1,13 @@
 # olympus-setup
 
-The company setup each person installs in their copilot to use their company's Olympus brain.
-One adapter per copilot; this first version has the Claude Code one: the installers copy
-`template/` into a folder per company.
+[Olympus](https://olympus-ai.xyz) gives a company a brain: what it knows (clients, products,
+processes, policies) in one place, connected to the copilots its team already uses, and kept up to
+date by what those copilots learn in use. To bring Olympus to your company, see
+[olympus-ai.xyz](https://olympus-ai.xyz).
+
+This repository is for people whose company already uses Olympus: it is the setup each person
+installs in their copilot to use their company's brain. One adapter per copilot; this first
+version has the Claude Code one: the installers copy `template/` into a folder per company.
 
 It does three things:
 
