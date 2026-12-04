@@ -45,15 +45,22 @@ Para otra empresa, repetí estos pasos con la clave de esa empresa.
 
 ### 1. Bajá el instalador
 
-Descargá el instalador que te pasaron: **Instalar Olympus (Mac).zip** en una Mac, **Instalar Olympus
-(Windows).exe** en Windows.
+Descargá el zip de este repositorio que te pasaron y descomprimilo (doble clic sobre el zip).
 
 ### 2. Abrilo
 
-**En Mac:** descomprimí el zip (doble clic) y hacé doble clic en **Instalar Olympus.app**. Está
-firmado por Olympus, así que abre sin avisos. Necesita macOS 15 o más nuevo.
+**En Mac:** doble clic en **Instalar Olympus (Mac).command**.
 
-**En Windows:** doble clic en **Instalar Olympus (Windows).exe**. Está firmado por Olympus.
+Si aparece un aviso de que no se puede verificar el desarrollador:
+1. Abrí **Ajustes del Sistema > Privacidad y seguridad**.
+2. Bajá hasta el final y tocá **Abrir igual** al lado de "Instalar Olympus (Mac).command".
+3. Confirmá con tu contraseña de la Mac.
+
+Necesita macOS 15 o más nuevo.
+
+**En Windows:** doble clic en **Instalar Olympus (Windows).bat**.
+
+Si aparece "Windows protegió tu PC", tocá **Más información** y después **Ejecutar de todas formas**.
 Si te ofrece instalar **Git para Windows**, aceptá: Claude lo necesita para conectarse a Olympus.
 
 ### 3. Completá los dos datos
