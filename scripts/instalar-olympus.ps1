@@ -16,7 +16,6 @@ param([switch]$NoGui)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Src = Join-Path $Root 'template'
-$Api = if ($env:OLYMPUS_API_URL) { $env:OLYMPUS_API_URL } else { 'https://api.olympus-ai.xyz' }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 
@@ -27,7 +26,8 @@ if (-not $NoGui) {
 }
 
 function Say([string]$Text, [string]$Icon = 'Information') {
-  if ($NoGui) { Write-Output $Text; return }
+  # Write-Host: shown even when the caller captures the output ($Api = Address ...).
+  if ($NoGui) { Write-Host $Text; return }
   [void][System.Windows.Forms.MessageBox]::Show($Text, 'Olympus', 'OK', $Icon)
 }
 
@@ -114,8 +114,8 @@ function Saved-Companies([string]$File) {
   $section = ''
   foreach ($line in [IO.File]::ReadAllLines($File)) {
     $t = $line -replace '\s', ''
-    if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -like 'api_key=*' -and $section) {
+    if ($t -cmatch '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($t -clike 'api_key=?*' -and $section) {
       $n = if ($folders[$section]) { $folders[$section] } else { $section }
       if (-not $byName.Contains($n)) { $byName[$n] = $section }
     }
@@ -123,16 +123,27 @@ function Saved-Companies([string]$File) {
   return $byName
 }
 
-# The key saved for the profile, or ''.
-function Saved-Key([string]$File, [string]$ProfileName) {
+# A setting of the profile (api_key, api_url, mcp_url), or ''. Case counts, as in the hooks.
+function Saved-Setting([string]$File, [string]$ProfileName, [string]$Name) {
   if (-not (Test-Path $File)) { return '' }
   $section = ''
   foreach ($line in [IO.File]::ReadAllLines($File)) {
     $t = $line -replace '\s', ''
-    if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -like 'api_key=*' -and $section -eq $ProfileName) { return $t.Substring(8) }
+    if ($t -clike '#*' -or $t -clike ';*') { continue }
+    if ($t -cmatch '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($t -clike "$Name=?*" -and $section -ceq $ProfileName) { return $t.Substring($Name.Length + 1) }
   }
   return ''
+}
+
+# Where the key goes (backlog M13-03), the hooks' rule (lib.sh): the address saved in the profile
+# beside its key, which must be https or http to this machine, else Olympus's. Never from the
+# environment. A saved one that breaks the rule stops the installer.
+function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$Default) {
+  $url = Saved-Setting $File $ProfileName $Name
+  if (-not $url) { return $Default }
+  if ($url -cnotmatch '@' -and $url -cmatch '^(https://.+|http://(127\.0\.0\.1|localhost)([:/].*)?)$') { return $url.TrimEnd('/') }
+  Fail "La dirección $Name de tu perfil ($url) no es https: corregila en $File o borrala."
 }
 
 # Rewrite the credentials file: the profile's api_key replaced right after its header, a new
@@ -146,13 +157,13 @@ function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
   if (Test-Path $File) {
     foreach ($line in [IO.File]::ReadAllLines($File)) {
       $t = $line -replace '\s', ''
-      if ($t -match '^\[(.+)\]$') {
+      if ($t -cmatch '^\[(.+)\]$') {
         $section = $Matches[1]
         $out.Add($line)
-        if ($section -eq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
+        if ($section -ceq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
         continue
       }
-      if ($t -like 'api_key=*' -and $section -eq $ProfileName) { continue }
+      if ($t -clike 'api_key=*' -and $section -ceq $ProfileName) { continue }
       $out.Add($line)
     }
   }
@@ -205,12 +216,15 @@ $profileName = if ($Saved.Contains($name)) { $Saved[$name] } else { ($plain.ToLo
 if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
 
 # An empty key uses the one already saved for this company.
-if (-not $key) { $key = Saved-Key $credentials $profileName }
+if (-not $key) { $key = Saved-Setting $credentials $profileName 'api_key' }
 if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
+
+$Api = Address $credentials $profileName 'api_url' 'https://api.olympus-ai.xyz'
+$Mcp = Address $credentials $profileName 'mcp_url' 'https://mcp.olympus-ai.xyz/mcp'
 
 # --- Check the key before saving it.
 try {
-  $null = Invoke-WebRequest -Uri "$Api/v1/me" -Headers @{ Authorization = "Bearer $key" } -UseBasicParsing -TimeoutSec 10
+  $null = Invoke-WebRequest -Uri "$Api/v1/me" -Headers @{ Authorization = "Bearer $key" } -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 0
 } catch {
   $status = 0
   if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
@@ -234,7 +248,10 @@ try {
   New-Item -ItemType Directory -Force -Path $hooks | Out-Null
   Copy-Item (Join-Path $Src '.claude\hooks\olympus\*') $hooks -Force
   Copy-Item (Join-Path $Src '.claude\settings.json') $claude -Force
-  Copy-Item (Join-Path $Src '.mcp.json') $folder -Force
+  # The address as a JSON value, not text pasted in: ConvertFrom-Json and back escape it.
+  $mcpJson = Get-Content -Raw (Join-Path $Src '.mcp.json') | ConvertFrom-Json
+  $mcpJson.mcpServers.olympus.url = $Mcp
+  [IO.File]::WriteAllText((Join-Path $folder '.mcp.json'), ($mcpJson | ConvertTo-Json -Depth 5), $Utf8)
   $md = "<!-- olympus-setup start -->`n" + [IO.File]::ReadAllText((Join-Path $Src 'CLAUDE.md')).TrimEnd() + "`n<!-- olympus-setup end -->`n"
   [IO.File]::WriteAllText((Join-Path $folder 'CLAUDE.md'), $md, $Utf8)
 
