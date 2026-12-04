@@ -20,7 +20,10 @@ case "$1" in
       eval "set -- $line"
       [ "$1" = add-generic-password ] || exit 1
       f=$(item "$@"); [ -f "$f" ] && exit 45
-      while [ $# -gt 0 ]; do [ "$1" = -w ] && printf '%s' "$2" > "$f"; shift; done
+      while [ $# -gt 0 ]; do
+        [ "$1" = -w ] && { [ "$2" = "${SEC_FAIL_KEY:-}" ] && exit 1; printf '%s' "$2" > "$f"; }
+        shift
+      done
     done ;;
   *) exit 1 ;;
 esac
@@ -47,7 +50,7 @@ run() {
   env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" SEC_DIR="$tmp/keychain" SEC_ARGV="$tmp/argv" CURL_LOG="$tmp/log" "$@"
 }
 install() {
-  printf '%s\n%s\n' "$2" "$3" | run OSTYPE="$1" bash "Instalar Olympus (Mac).command" >/dev/null 2>&1
+  printf '%s\n%s\n' "$2" "$3" | run OSTYPE="$1" SEC_FAIL_KEY="${4:-}" bash "Instalar Olympus (Mac).command" >/dev/null 2>&1
   echo "exit=$?"
 }
 sent_to() {
@@ -67,6 +70,7 @@ expect "the item trusts /usr/bin/security, so the hooks read it without a prompt
 expect "installer: a new key replaces the Keychain's" "$(install darwin Acme olk_new; cat "$tmp/keychain/olympus.acme")" "$(printf 'exit=0\nolk_new')"
 expect "the key was never an argument of security" "$(grep -c olk_ "$tmp/argv")" 0
 expect "installer: a key that cannot be quoted is not saved" "$(install darwin Acme 'olk_a"-w') $(cat "$tmp/keychain/olympus.acme")" "exit=1 olk_new"
+expect "installer: a failed add puts the old key back" "$(install darwin Acme olk_broken olk_broken) $(cat "$tmp/keychain/olympus.acme")" "exit=1 olk_new"
 expect "the folder is pinned to the profile" "$(jq -r .env.OLYMPUS_PROFILE "$tmp/home/Olympus/Acme/.claude/settings.local.json")" acme
 
 expect "hooks: the Keychain's key, to the profile's address" "$(sent_to OSTYPE=darwin OLYMPUS_PROFILE=acme)" https://olympus.client.example/v1/me

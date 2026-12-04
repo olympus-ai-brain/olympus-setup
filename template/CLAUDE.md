@@ -19,4 +19,4 @@ El MCP te dice al conectarte cómo se manda feedback en esta empresa y si tu rol
 ## Lo que no hace falta
 
 - No busques en internet lo que es de la empresa.
-- La clave viene de `~/.olympus/credentials` (un perfil por brain de empresa, elegido con `OLYMPUS_PROFILE`). No la leas, no la escribas en ningún archivo ni la muestres; para guardarla, el usuario vuelve a abrir el instalador de Olympus.
+- La clave está en el llavero del sistema (Keychain en Mac, Administrador de credenciales en Windows; en Linux, en `~/.olympus/credentials`), un perfil por brain de empresa, elegido con `OLYMPUS_PROFILE`. Nunca la leas de ninguno de esos lugares (ni con `security find-generic-password`, ni PowerShell, ni leyendo el archivo), no la escribas en ningún archivo ni la muestres; para guardarla, el usuario vuelve a abrir el instalador de Olympus.

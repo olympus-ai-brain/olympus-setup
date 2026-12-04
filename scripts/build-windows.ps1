@@ -38,8 +38,13 @@ $exe = Join-Path $out 'Instalar Olympus (Windows).exe'
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 New-Item -ItemType Directory -Force -Path (Join-Path $payload 'scripts') | Out-Null
 
-Copy-Item 'scripts\instalar-olympus.ps1' (Join-Path $payload 'scripts')
-Copy-Item -Recurse 'template' (Join-Path $payload 'template')
+# Only what is committed: git archive leaves out ignored files (settings.local.json, *.env).
+$tar = Join-Path $stage 'committed.tar'
+& git archive --format=tar -o $tar HEAD scripts/instalar-olympus.ps1 template
+if ($LASTEXITCODE -ne 0) { Die 'git archive failed.' }
+& tar.exe -xf $tar -C $payload
+if ($LASTEXITCODE -ne 0) { Die 'could not unpack the committed files.' }
+Remove-Item $tar
 # Signed too, so it runs where Group Policy sets AllSigned, which overrides -ExecutionPolicy Bypass.
 $sig = Set-AuthenticodeSignature -FilePath (Join-Path $payload 'scripts\instalar-olympus.ps1') -Certificate $cert -HashAlgorithm SHA256 -TimestampServer $Timestamp
 if ($sig.Status -ne 'Valid') { Die "signing instalar-olympus.ps1 ended $($sig.Status)." }
@@ -51,7 +56,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $run = @'
 @echo off
 set "d=%TEMP%\olympus-%RANDOM%%RANDOM%"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '%~dp0olympus.zip' -DestinationPath '%d%'"
+set "z=%~dp0olympus.zip"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath $env:z -DestinationPath $env:d"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%d%\scripts\instalar-olympus.ps1"
 set c=%errorlevel%
 rmdir /s /q "%d%"

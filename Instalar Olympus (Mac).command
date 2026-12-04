@@ -64,12 +64,21 @@ company_name() {
 # first, since updating one asks the person to allow it. `security -i` reads the add from stdin, so
 # the key is not an argument any process list shows; -T trusts /usr/bin/security alone, which is how
 # the hooks read it without a prompt. Both values are checked, as they are quoted into that line.
-keychain_put() {
-  case "$key$profile" in *[!A-Za-z0-9_.-]*) return 1 ;; esac
+# When the new key does not read back, the old one is put back, so a failed install loses nothing.
+keychain_add() {
   security delete-generic-password -s "$OLYMPUS_KEYCHAIN_SERVICE" -a "$profile" >/dev/null 2>&1
   printf 'add-generic-password -s %s -a %s -l "Olympus (%s)" -T /usr/bin/security -w %s\n' \
-    "$OLYMPUS_KEYCHAIN_SERVICE" "$profile" "$profile" "$key" | security -i >/dev/null 2>&1 || return 1
-  [ "$(olympus_keychain_key)" = "$key" ]
+    "$OLYMPUS_KEYCHAIN_SERVICE" "$profile" "$profile" "$1" | security -i >/dev/null 2>&1
+  [ "$(olympus_keychain_key)" = "$1" ]
+}
+
+keychain_put() {
+  local old
+  case "$key$profile" in *[!A-Za-z0-9_.-]*) return 1 ;; esac
+  old=$(olympus_keychain_key) || old=""
+  keychain_add "$key" && return 0
+  [ -z "$old" ] || keychain_add "$old"
+  return 1
 }
 
 # Rewrite the credentials file: the profile's header kept (appended when new) with no api_key, as

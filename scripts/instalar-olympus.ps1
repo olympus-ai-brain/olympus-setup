@@ -115,11 +115,19 @@ function Vault-Key([string]$ProfileName) {
   try { $c = (Vault).Retrieve('olympus', $ProfileName); $c.RetrievePassword(); return $c.Password } catch { return '' }
 }
 
-function Vault-Save([string]$ProfileName, [string]$Key) {
+# When the new key does not read back, the old one is put back, so a failed install loses nothing.
+function Vault-Put([string]$ProfileName, [string]$Key) {
   $v = Vault
   try { $v.Remove($v.Retrieve('olympus', $ProfileName)) } catch { }
-  $v.Add((New-Object Windows.Security.Credentials.PasswordCredential('olympus', $ProfileName, $Key)))
-  if ((Vault-Key $ProfileName) -cne $Key) { throw 'The key did not read back from Credential Manager.' }
+  try { $v.Add((New-Object Windows.Security.Credentials.PasswordCredential('olympus', $ProfileName, $Key))) } catch { }
+  return ((Vault-Key $ProfileName) -ceq $Key)
+}
+
+function Vault-Save([string]$ProfileName, [string]$Key) {
+  $old = Vault-Key $ProfileName
+  if (Vault-Put $ProfileName $Key) { return }
+  if ($old) { [void](Vault-Put $ProfileName $old) }
+  throw 'The key did not read back from Credential Manager.'
 }
 
 # The profile's key: Credential Manager's, else the api_key a former install left in the file.

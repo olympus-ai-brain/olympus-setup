@@ -31,8 +31,9 @@ osacompile -o "$app" \
   -e 'try' \
   -e 'do shell script (quoted form of (POSIX path of (path to resource "instalar-olympus.command"))) & " --gui"' \
   -e 'end try'
-cp -p "Instalar Olympus (Mac).command" "$app/Contents/Resources/instalar-olympus.command"
-cp -R template "$app/Contents/Resources/template"
+# Only what is committed: git archive leaves out ignored files (settings.local.json, *.env).
+git archive HEAD "Instalar Olympus (Mac).command" template | tar -x -C "$app/Contents/Resources"
+mv "$app/Contents/Resources/Instalar Olympus (Mac).command" "$app/Contents/Resources/instalar-olympus.command"
 plutil -replace CFBundleIdentifier -string xyz.olympus-ai.setup "$app/Contents/Info.plist"
 plutil -replace CFBundleName -string "Instalar Olympus" "$app/Contents/Info.plist"
 xattr -cr "$app"
