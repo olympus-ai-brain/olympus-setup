@@ -24,22 +24,31 @@ If you are not sure, start with A.
 
 ## Option A: the Claude chat
 
-1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**.
-2. Fill in:
-   - Name: `Olympus`. If you will connect more than one company, use each one's name, for
-     example `Olympus Pied Piper`.
-   - URL: `https://mcp.olympus-ai.xyz/mcp`
-   - Authentication: **No sign-in**.
-3. Add a header:
-   - Name: `Authorization`
-   - Value: `Bearer ` (with a space at the end) followed directly by your key.
-4. Click **Save**, then **Connect**.
-5. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
-   history) to **Allow** and leave the rest on **Ask**, since those change things in the brain.
-6. Open a new chat and ask your question. Claude uses the brain on its own when it is about the
-   company; you can type `@Olympus` to point it there, but you do not have to.
+1. In the Claude app, go to **Customize > Connectors**, click **+ Add** and choose **Add custom
+   connector**.
+2. For the URL, paste `https://mcp.olympus-ai.xyz/mcp` and click **Continue**.
+3. For the name, use `Olympus`. If you will connect more than one company, use each one's name,
+   for example `Olympus Pied Piper`.
+4. Under **Sign-in method**, choose **API key**:
+   - Paste your key.
+   - Under **Send as**, choose **Authorization: Bearer**.
+5. Click **Add**.
+6. Open the **Olympus** connector, **Permissions** tab. Set the tools that read (Search brain,
+   Read item, List items, Item history) to **Always allow** and leave the rest on **Needs
+   approval**, since those change things in the brain.
+7. Open a new chat. With the **+** button (bottom left), go to **Connectors** and check that
+   **Olympus** is on. Then ask your question: Claude uses the brain when it is about the company.
+
+If you see **Authentication** instead of **Sign-in method**, choose **No sign in** and, under
+**Request headers**, add one named `Authorization` with the value `Bearer ` (with a space) followed
+by your key.
 
 For another company, repeat these steps with that company's key.
+
+**If Claude asks for approval every time it reads the brain** ("Your organization requires your
+approval"), that is a rule of your company's Claude account. You can click **Allow once**: those
+tools only read. To stop it asking, your company's Claude admin goes to **Organization settings >
+Connectors > Olympus**, **Tools** tab, and sets the reading tools to **Always allow**.
 
 ## Option B: the installer (Code tab)
 

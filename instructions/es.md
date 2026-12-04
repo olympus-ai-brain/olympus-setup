@@ -24,22 +24,33 @@ Si no sabés cuál, empezá por la A.
 
 ## Opción A: el chat de Claude
 
-1. En la app de Claude, andá a **Customize > Connectors > Add > Custom connector**.
-2. Completá:
-   - Nombre: `Olympus`. Si vas a conectar más de una empresa, poné el nombre de cada una, por
-     ejemplo `Olympus Pied Piper`.
-   - URL: `https://mcp.olympus-ai.xyz/mcp`
-   - Autenticación: **No sign-in**.
-3. Agregá un header:
-   - Nombre: `Authorization`
-   - Valor: `Bearer ` (con un espacio al final) y, pegada a continuación, tu clave.
-4. Tocá **Save** y después **Connect**.
-5. En los permisos de las herramientas, dejá en **Allow** las que leen (Search brain, Read item,
-   List items, Item history) y el resto en **Ask**, porque esas cambian cosas en el cerebro.
-6. Abrí un chat nuevo y hacé tu pregunta. Claude usa el cerebro solo cuando es sobre la empresa;
-   si querés, escribí `@Olympus` para pedírselo, pero no hace falta.
+1. En la app de Claude, andá a **Customize > Connectors**, tocá **+ Add** y elegí **Add custom
+   connector**.
+2. En la URL, pegá `https://mcp.olympus-ai.xyz/mcp` y tocá **Continue**.
+3. En el nombre, poné `Olympus`. Si vas a conectar más de una empresa, poné el nombre de cada una,
+   por ejemplo `Olympus Pied Piper`.
+4. En **Sign-in method**, elegí **API key**:
+   - Pegá tu clave.
+   - En **Send as**, elegí **Authorization: Bearer**.
+5. Tocá **Add**.
+6. Entrá al conector **Olympus**, pestaña **Permissions**. Poné en **Always allow** las
+   herramientas que leen (Search brain, Read item, List items, Item history) y dejá el resto en
+   **Needs approval**, porque esas cambian cosas en el cerebro.
+7. Abrí un chat nuevo. Con el botón **+** (abajo a la izquierda) entrá a **Connectors** y
+   revisá que **Olympus** esté prendido. Después hacé tu pregunta: Claude usa el cerebro cuando es
+   sobre la empresa.
+
+Si en vez de **Sign-in method** ves **Authentication**, elegí **No sign in** y, en **Request
+headers**, agregá uno con nombre `Authorization` y valor `Bearer ` (con un espacio) seguido de tu
+clave.
 
 Para otra empresa, repetí estos pasos con la clave de esa empresa.
+
+**Si Claude te pide aprobar cada vez que lee el cerebro** ("Your organization requires your
+approval"), es una regla de la cuenta de Claude de tu empresa. Podés tocar **Allow once**: esas
+herramientas sólo leen. Para que no lo pida más, el admin de Claude de tu empresa entra a
+**Organization settings > Connectors > Olympus**, pestaña **Tools**, y pone las que leen en
+**Always allow**.
 
 ## Opción B: el instalador (pestaña Code)
 
