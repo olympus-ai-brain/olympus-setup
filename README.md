@@ -75,7 +75,7 @@ The Windows installer has not been tried on a Windows machine yet.
 
 Without a screen (stdin piped), the Mac installer reads the two answers from stdin instead of
 dialogs:
-`printf 'Cacta\nolk_...\n' | ./"Instalar Olympus (Mac).command"`.
+`printf 'Olympus\nolk_...\n' | ./"Instalar Olympus (Mac).command"`.
 
 ### Keys and profiles: one per company brain
 
@@ -87,7 +87,7 @@ AWS CLI keeps its credentials, and pins that company's folder to it:
 [default]
 api_key = olk_...
 
-[cacta]
+[olympus]
 api_key = olk_...
 ```
 

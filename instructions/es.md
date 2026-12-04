@@ -27,7 +27,7 @@ Si no sabés cuál, empezá por la A.
 1. En la app de Claude, andá a **Customize > Connectors > Add > Custom connector**.
 2. Completá:
    - Nombre: `Olympus`. Si vas a conectar más de una empresa, poné el nombre de cada una, por
-     ejemplo `Olympus Cacta`.
+     ejemplo `Olympus <empresa>`.
    - URL: `https://mcp.olympus-ai.xyz/mcp`
    - Autenticación: **No sign-in**.
 3. Agregá un header:
@@ -65,19 +65,19 @@ Si te ofrece instalar **Git para Windows**, aceptá: Claude lo necesita para con
 
 ### 3. Completá los dos datos
 
-- **Nombre de la empresa:** como quieras llamarla, por ejemplo `Cacta`.
+- **Nombre de la empresa:** como quieras llamarla, por ejemplo `Olympus`.
 - **Tu clave:** pegala entera. No se ve mientras la escribís; es normal.
 
 Si ya tenés empresas guardadas, el instalador te las muestra primero: elegí una y no te pide la clave
 (en Windows, dejala vacía). Para una nueva, elegí **Otra empresa…** (en Windows, escribí el nombre).
 
-El instalador revisa que la clave funcione. Si está bien, crea una carpeta **Olympus/Cacta** dentro
+El instalador revisa que la clave funcione. Si está bien, crea una carpeta **Olympus/Olympus** dentro
 de tu usuario y abre Claude.
 
 ### 4. Abrí la carpeta en Claude
 
 1. En la app de Claude, entrá a la pestaña **Code**.
-2. Elegí la carpeta **Olympus/Cacta** (la que creó el instalador).
+2. Elegí la carpeta **Olympus/Olympus** (la que creó el instalador).
 3. La primera vez, Claude hace dos preguntas: si confiás en la carpeta y si aprobás el servidor
    `olympus`. Respondé que sí a las dos.
 
@@ -89,7 +89,7 @@ citar de qué página del cerebro sale (algo como `clientes/agro-sur.md`).
 ## Si trabajás con más de una empresa
 
 Abrí el instalador otra vez y completá el nombre y la clave de la otra empresa. Cada una queda en
-su carpeta (`Olympus/Cacta`, `Olympus/Otra`). En Claude, la carpeta que elegís decide con qué
+su carpeta (`Olympus/Olympus`, `Olympus/Otra`). En Claude, la carpeta que elegís decide con qué
 cerebro hablás.
 
 ## Si algo no anda

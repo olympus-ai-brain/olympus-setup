@@ -131,7 +131,7 @@ if [ "$gui" = 1 ]; then
       [ "${names[$i]}" = "$picked" ] && { name=$picked; profile=${profiles[$i]}; break; }
     done
   fi
-  [ -n "$name" ] || name=$(ask "Nombre de la empresa (por ejemplo: Cacta)") || exit 0
+  [ -n "$name" ] || name=$(ask "Nombre de la empresa (por ejemplo: Olympus)") || exit 0
 else
   IFS= read -r name || name=""
 fi
