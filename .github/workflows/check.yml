@@ -21,5 +21,5 @@ jobs:
         with:
           persist-credentials: false
       # Warnings and errors: the installer's info-level notes are not bugs.
-      - run: shellcheck -x -S warning tests/*.sh template/.claude/hooks/olympus/*.sh "Instalar Olympus (Mac).command"
+      - run: shellcheck -x -S warning tests/*.sh scripts/*.sh template/.claude/hooks/olympus/*.sh "Instalar Olympus (Mac).command"
       - run: for t in tests/*.sh; do bash "$t" || exit 1; done
