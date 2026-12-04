@@ -67,8 +67,7 @@ are listed first: picking one asks for nothing else (on Windows, leave the key e
 |---|---|---|
 | File | `Instalar Olympus (Mac).command` | `Instalar Olympus (Windows).bat` (runs `scripts/instalar-olympus.ps1`) |
 | Needs | macOS 15 or newer (it includes `jq`) | Git for Windows and `jq`; the installer offers to install both with `winget` |
-| Signed build | `Instalar Olympus (Mac).zip`: unzip, double-click `Instalar Olympus.app` | `Instalar Olympus (Windows).exe` |
-| Blocked the first time? | The signed build is not. The `.command` from this repo is not signed: System Settings > Privacy & Security > "Open Anyway" | The `.bat` from this repo: SmartScreen, "More info" > "Run anyway" |
+| Blocked the first time? | Not signed: System Settings > Privacy & Security > "Open Anyway" | Not signed: SmartScreen, "More info" > "Run anyway" |
 
 On Windows, Claude Code runs hooks and the MCP headers helper with Git Bash, so the folder uses the
 same bash scripts as on a Mac, the profile goes to the same `%USERPROFILE%\.olympus\credentials`,
@@ -186,45 +185,6 @@ claude -p "..." --output-format json --strict-mcp-config --mcp-config .mcp.json 
 
 The hooks run the same way headless as interactively.
 
-## Build and sign the installers
-
-What people download is built from this repo and signed, so it opens with a double click; the
-`.command` and the `.bat` cannot be signed in a way Gatekeeper or SmartScreen honour. Both scripts
-build only what is committed, write to `dist/` (ignored by git), and stop when a certificate or
-credential is missing; neither holds a secret, only the name of one kept in the system's keychain or
-certificate store.
-
-**Mac** (`scripts/build-mac.sh`, on a Mac with Xcode's command line tools): an AppleScript app,
-`Instalar Olympus.app`, that runs the same `.command` and `template/` from inside it with `--gui`. It
-is signed with the Developer ID Application certificate and the hardened runtime, notarized by
-Apple, stapled, checked with `spctl`, and zipped as `dist/Instalar Olympus (Mac).zip`.
-
-```bash
-# Once per Mac: the certificate in the login keychain (Xcode > Settings > Accounts, or the .p12),
-# and the notary's credentials saved in the keychain under a profile name.
-xcrun notarytool store-credentials olympus-notary --apple-id <apple-id> --team-id <TEAMID>
-# Each build:
-OLYMPUS_SIGN_IDENTITY="Developer ID Application: <Team> (<TEAMID>)" \
-OLYMPUS_NOTARY_PROFILE=olympus-notary scripts/build-mac.sh
-```
-
-`store-credentials` asks for the app-specific password at its prompt; never pass it as
-`--password`, which any process list shows.
-
-**Windows** (`scripts/build-windows.ps1`, on Windows with the Windows SDK's `signtool.exe`):
-`dist\Instalar Olympus (Windows).exe`, an IExpress package (built into Windows) that unpacks the
-signed `scripts\instalar-olympus.ps1` and `template\` into a temporary folder and runs it as the
-`.bat` does. The `.exe` is signed with `signtool` (SHA-256, timestamped) and verified.
-
-```powershell
-# The code-signing certificate in the certificate store, or on its token, by thumbprint.
-$env:OLYMPUS_SIGN_CERT_SHA1 = '<thumbprint>'
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\build-windows.ps1
-```
-
-A signed `.exe` names its publisher, but SmartScreen may still warn until the certificate has built
-a reputation from downloads; an EV certificate no longer skips that.
-
 ## Layout
 
 ```
@@ -232,8 +192,6 @@ Instalar Olympus (Mac).command     double-click installer for macOS (asks the co
 Instalar Olympus (Windows).bat     double-click installer for Windows
 instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
 scripts/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
-scripts/build-mac.sh               builds the signed, notarized Mac app (see "Build and sign")
-scripts/build-windows.ps1          builds the signed Windows .exe
 template/                          what the installers copy into ~/Olympus/<Company>
   .mcp.json                        the olympus MCP server, key from mcp-headers.sh
   CLAUDE.md                        the rules the model reads
