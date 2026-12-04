@@ -119,7 +119,7 @@ commands: say it in your own words.
 | **Skills for your role.** Step-by-step recipes your company wrote for recurring tasks. They arrive on their own based on your role, and Claude follows them when a task calls for it. | *"Which skills do I have, and what is each one for?"* |
 | **Feedback from the chat.** Anyone can correct a fact, fill in what is missing or add a document. Claude shows you the draft and sends nothing until you confirm. | *"This is wrong, correct it in the brain."* · *"Add this to the brain."* · *"Add this document to the brain."* |
 | **A reviewer agent that keeps it current.** An Olympus agent reads the team's feedback a few times a day and updates the pages. Anything that needs a decision goes to an admin. | **Automatic.** If you are an admin: *"Which changes are waiting for my approval?"* |
-| **An automatic review.** It looks for pages that contradict each other, outdated facts and gaps, and leaves them noted for the admin. | **Automatic.** If you are an admin: *"Give me the inconsistencies I have to review."* · *"What feedback has the team sent?"* |
+| **An automatic review.** It looks for pages that contradict each other, outdated facts and gaps, and leaves them noted for the admin. | **Automatic.** If you are an admin: *"Search the whole brain and give me all the inconsistencies I have to review, not just the first few."* · *"What feedback has the team sent?"* |
 | **Every page's history.** Nothing is deleted: each change is kept with its version, who decided it and why. | *"What changed on this page, and why?"* |
 | **It learns from use.** It records how it is used (what was searched for and what was not found) to learn what it is missing. It does not keep your conversations or Claude's answers. | **Automatic.** |
 
@@ -183,7 +183,7 @@ If your role is admin (or superadmin), the brain keeps things for you to review:
 its automatic review finds (pages that contradict each other, outdated facts, gaps) and the feedback
 the team sends. Do not wait for them to show up; ask:
 
-- *"Give me the inconsistencies I have to review."*
+- *"Search the whole brain and give me all the inconsistencies I have to review, not just the first few."*
 - *"What feedback has the team sent?"*
 - *"Which changes are waiting for my approval?"*
 

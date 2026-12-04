@@ -118,7 +118,7 @@ comandos exactos: decilo con tus palabras.
 | **Skills según tu rol.** Recetas paso a paso que armó tu empresa para las tareas que se repiten. Llegan solas según tu rol y Claude las sigue cuando la tarea lo pide. | *"¿Qué skills tengo y para qué sirve cada una?"* |
 | **Feedback desde el chat.** Cualquiera puede corregir un dato, completar lo que falta o sumar un documento. Claude te muestra el borrador y no manda nada sin que lo confirmes. | *"Esto está mal, corregilo en el cerebro."* · *"Subí esto al cerebro."* · *"Agregá este documento al cerebro."* |
 | **Un agente revisor que lo mantiene al día.** Un agente de Olympus lee el feedback del equipo varias veces por día y actualiza las páginas. Lo que necesita una decisión se lo pasa a un admin. | **Automático.** Si sos admin: *"¿Qué cambios esperan mi aprobación?"* |
-| **Una revisión automática.** Busca páginas que se contradicen, datos viejos y huecos, y se los deja anotados al admin. | **Automático.** Si sos admin: *"Pasame las inconsistencias que tengo para revisar."* · *"¿Qué feedback mandó el equipo?"* |
+| **Una revisión automática.** Busca páginas que se contradicen, datos viejos y huecos, y se los deja anotados al admin. | **Automático.** Si sos admin: *"Buscá en todo el cerebro y pasame todas las inconsistencias que tengo para revisar, no sólo las primeras."* · *"¿Qué feedback mandó el equipo?"* |
 | **El historial de cada página.** Nada se borra: cada cambio queda guardado con su versión, quién lo decidió y por qué. | *"¿Qué cambió en esta página y por qué?"* |
 | **Aprende del uso.** Registra cómo se usa (qué se buscó y qué no se encontró) para saber qué le falta. No guarda tus conversaciones ni las respuestas de Claude. | **Automático.** |
 
@@ -183,7 +183,7 @@ Si tu rol es admin (o superadmin), el cerebro te va guardando cosas para revisar
 inconsistencias que encuentra la revisión automática (páginas que se contradicen, datos viejos,
 huecos) y el feedback que manda el equipo. No esperes a que aparezcan; pedíselas:
 
-- *"Pasame las inconsistencias que tengo para revisar."*
+- *"Buscá en todo el cerebro y pasame todas las inconsistencias que tengo para revisar, no sólo las primeras."*
 - *"¿Qué feedback mandó el equipo?"*
 - *"¿Qué cambios esperan mi aprobación?"*
 
