@@ -9,8 +9,9 @@ input=$(cat)
 session=$(printf '%s' "$input" | jq -r '.session_id // ""')
 source=$(printf '%s' "$input" | jq -r '.source // ""')
 
+olympus_load_key
 if [ -z "$OLYMPUS_KEY" ]; then
-  olympus_context SessionStart "Olympus: no key found (no api_key under [$OLYMPUS_PROFILE_NAME] in $OLYMPUS_CREDENTIALS_FILE), so the company brain is not connected. If the user asks about the company, say the brain is not connected and tell them to run the Olympus installer again to save their key. Do not answer from memory."
+  olympus_context SessionStart "Olympus: no key found for the profile $OLYMPUS_PROFILE_NAME (not in the system's keychain, nor as api_key in $OLYMPUS_CREDENTIALS_FILE), so the company brain is not connected. If the user asks about the company, say the brain is not connected and tell them to run the Olympus installer again to save their key. Do not answer from memory."
   exit 0
 fi
 
