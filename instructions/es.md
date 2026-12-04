@@ -103,3 +103,92 @@ cerebro hablás.
 | Tu clave se filtró o la perdiste | Avisale al admin para que la revoque y te dé una nueva. Después abrí el instalador otra vez con la nueva. |
 
 Si nada de esto lo resuelve, avisale a quien te pasó Olympus.
+
+## Qué hace el cerebro
+
+Esto viene con todo cerebro de Olympus, sin que tengas que configurar nada. La columna de la derecha
+dice qué pedirle a Claude para usar cada cosa, o **Automático** si el cerebro lo hace solo. No son
+comandos exactos: decilo con tus palabras.
+
+| Qué hace | Cómo lo usás |
+|---|---|
+| **Todo en un solo lugar.** Clientes, productos, procesos, políticas y personas, en páginas organizadas por área y enlazadas entre sí. Cada dato dice de qué documento sale. | *"¿Qué sabe el cerebro de…?"* · *"¿Qué áreas tiene el cerebro?"* |
+| **Cada uno ve lo suyo.** Tu clave dice qué rol tenés en cada área, y Claude sólo ve, y te muestra, lo que tu rol permite. | **Automático.** |
+| **Responde citando.** Cada respuesta dice qué página usó. Si algo no está en el cerebro, Claude lo dice en vez de inventarlo. | **Automático.** Si una respuesta no cita nada: *"Buscalo en el cerebro."* |
+| **Skills según tu rol.** Recetas paso a paso que armó tu empresa para las tareas que se repiten. Llegan solas según tu rol y Claude las sigue cuando la tarea lo pide. | *"¿Qué skills tengo y para qué sirve cada una?"* |
+| **Feedback desde el chat.** Cualquiera puede corregir un dato, completar lo que falta o sumar un documento. Claude te muestra el borrador y no manda nada sin que lo confirmes. | *"Esto está mal, corregilo en el cerebro."* · *"Subí esto al cerebro."* · *"Agregá este documento al cerebro."* |
+| **Un agente revisor que lo mantiene al día.** Un agente de Olympus lee el feedback del equipo varias veces por día y actualiza las páginas. Lo que necesita una decisión se lo pasa a un admin. | **Automático.** Si sos admin: *"¿Qué cambios esperan mi aprobación?"* |
+| **Una revisión automática.** Busca páginas que se contradicen, datos viejos y huecos, y se los deja anotados al admin. | **Automático.** Si sos admin: *"Pasame las inconsistencias que tengo para revisar."* · *"¿Qué feedback mandó el equipo?"* |
+| **El historial de cada página.** Nada se borra: cada cambio queda guardado con su versión, quién lo decidió y por qué. | *"¿Qué cambió en esta página y por qué?"* |
+| **Aprende del uso.** Registra cómo se usa (qué se buscó y qué no se encontró) para saber qué le falta. No guarda tus conversaciones ni las respuestas de Claude. | **Automático.** |
+
+## Cómo sacarle el jugo al cerebro
+
+Ya conectado, el cerebro es como un compañero que conoce toda la empresa y siempre te dice de
+dónde saca lo que dice. Esto es lo que conviene saber para aprovecharlo.
+
+### 1. Preguntale cosas de la empresa
+
+Preguntale como le preguntarías a alguien que lleva años en la empresa. Por ejemplo:
+
+- *"¿Cuál es el proceso para dar de alta un cliente nuevo?"*
+- *"¿Quién se encarga de compras y qué necesita que le mande?"*
+- *"¿Qué política tenemos para devoluciones?"*
+- *"Resumime lo que sabemos de este cliente antes de la reunión de mañana."*
+- *"¿Qué cambió en esta política y quién lo decidió?"*
+
+También le podés pedir que trabaje con lo que sabe: *"Con lo que dice el cerebro, respondé este
+mail"*, *"Armá el onboarding de una persona nueva de mi área"*.
+
+Lo que ayuda:
+
+- **Sé específico.** Nombrá el cliente, el área o la fecha. Mejor "¿qué le prometimos a este cliente
+  en la última propuesta?" que "contame del cliente".
+- **Fijate de dónde sale.** Cada respuesta cita la página del cerebro que usó. Si no cita nada,
+  respondió de memoria: pedile que lo busque en el cerebro.
+- **Si no está, lo dice.** El cerebro no inventa: si algo no está, Claude te lo dice. Eso también
+  sirve, porque es un hueco para completar (ver el punto 3).
+- **Cada uno ve su parte.** Ves lo que tu rol permite. Si algo que esperabas no aparece, puede
+  ser un tema de permisos: consultalo con el admin.
+- **Un chat por tema.** Para algo nuevo, abrí un chat nuevo.
+
+### 2. Pedile que te muestre qué puede hacer
+
+Además de las páginas, el cerebro tiene **skills**: recetas paso a paso que armó tu empresa para
+las tareas que se repiten, como preparar una reunión, armar una propuesta o redactar un reporte.
+Cada rol ve las suyas. Preguntale:
+
+- *"¿Qué skills tengo y para qué sirve cada una?"*
+- *"¿Hay alguna skill para preparar una reunión con un cliente?"*
+
+Cuando una skill cubre lo que le pedís, Claude la lee y la sigue sola. No hace falta que la
+nombres.
+
+### 3. Mandá feedback cuando algo falta o está mal
+
+El cerebro mejora con lo que el equipo le corrige. Cuando una respuesta está mal, desactualizada
+o incompleta, decíselo con tus palabras:
+
+- *"Esto está mal: el responsable ahora es otra persona. Corregilo en el cerebro."*
+- *"Subí al cerebro lo que hablamos en esta reunión."* (pegá las notas)
+- *"Agregá este documento al cerebro."* (adjuntalo o pegá el texto)
+
+Claude te muestra el borrador antes de mandarlo, y sólo lo manda si decís que sí. Nunca manda
+feedback por su cuenta. No aparece en el cerebro al instante: el revisor de Olympus lo lee unas
+veces por día y lo aplica, o se lo pasa a un admin para que lo apruebe.
+
+### 4. Si sos admin
+
+Si tu rol es admin (o superadmin), el cerebro te va guardando cosas para revisar: las
+inconsistencias que encuentra la revisión automática (páginas que se contradicen, datos viejos,
+huecos) y el feedback que manda el equipo. No esperes a que aparezcan; pedíselas:
+
+- *"Pasame las inconsistencias que tengo para revisar."*
+- *"¿Qué feedback mandó el equipo?"*
+- *"¿Qué cambios esperan mi aprobación?"*
+
+Te los muestra numerados y con la evidencia de cada uno. Respondé con tus palabras ("la 2 es así;
+la 3 ignorala") y Claude se lo manda al revisor, que actualiza las páginas. Con un rato por semana
+alcanza para mantener el cerebro al día.
+
+Cuanto más lo usa el equipo y más lo corrige, mejores son sus respuestas.
