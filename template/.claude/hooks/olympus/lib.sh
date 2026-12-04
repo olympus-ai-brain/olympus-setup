@@ -7,19 +7,33 @@
 #   goes to curl on stdin, so the key is not in the process list other users can read;
 # - send only metadata (tool names, paths, counts), never what the user typed.
 
-OLYMPUS_API_URL="${OLYMPUS_API_URL:-https://api.olympus-ai.xyz}"
 OLYMPUS_CREDENTIALS_FILE="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 OLYMPUS_PROFILE_NAME="${OLYMPUS_PROFILE:-default}"
+OLYMPUS_DEFAULT_API_URL="https://api.olympus-ai.xyz"
+# shellcheck disable=SC2034 # read by mcp-headers.sh
+OLYMPUS_DEFAULT_MCP_URL="https://mcp.olympus-ai.xyz/mcp"
 
-# The key, found the way the AWS CLI finds its credentials: OLYMPUS_API_KEY in the environment
-# wins; otherwise api_key in the [$OLYMPUS_PROFILE] section (default: [default]) of
-# ~/.olympus/credentials (or $OLYMPUS_SHARED_CREDENTIALS_FILE). Prints the key, or fails.
-# Pure bash, so the key never reaches another process's argv.
-olympus_key() {
-  if [ -n "${OLYMPUS_API_KEY:-}" ]; then
-    printf '%s' "$OLYMPUS_API_KEY"
-    return 0
-  fi
+# The key goes only to Olympus (backlog M13-03): its own addresses, or the ones saved in the
+# credentials file beside the key they are for (api_url, mcp_url in the same profile), never from
+# the environment, which a project's .claude/settings.json can set. curl's own settings come from
+# there too: -q skips every .curlrc, a CA bundle that trusts another server is unset, and a proxy
+# is skipped for a local stack's http, where it would read the key (https stays a sealed tunnel).
+unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
+
+# An address the person saved in their profile: https, or http to this machine (a local stack).
+olympus_profile_url_ok() {
+  case "$1" in
+    *@*) return 1 ;;
+    https://?*) return 0 ;;
+    http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) return 0 ;;
+  esac
+  return 1
+}
+
+# Reads one setting of the profile from the credentials file, the way the AWS CLI reads its
+# credentials: name = value under [$OLYMPUS_PROFILE] (default: [default]). Pure bash, so the key
+# never reaches another process's argv.
+olympus_setting() {
   [ -r "$OLYMPUS_CREDENTIALS_FILE" ] || return 1
   local line t section=""
   while IFS= read -r line || [ -n "$line" ]; do
@@ -27,9 +41,9 @@ olympus_key() {
     case "$t" in
       '#'* | ';'* | '') ;;
       '['*']') section=${t#\[}; section=${section%\]} ;;
-      api_key=?*)
+      "$1"=?*)
         if [ "$section" = "$OLYMPUS_PROFILE_NAME" ]; then
-          printf '%s' "${t#api_key=}"
+          printf '%s' "${t#"$1"=}"
           return 0
         fi ;;
     esac
@@ -37,11 +51,23 @@ olympus_key() {
   return 1
 }
 
-# Resolved once per hook. Not exported: only this shell holds it.
-OLYMPUS_KEY=$(olympus_key 2>/dev/null) || OLYMPUS_KEY=""
+# Where the key goes: the profile's address ($1: api_url or mcp_url) when it passes
+# olympus_profile_url_ok, else Olympus's ($2). One that breaks the rule sends nothing (empty).
+olympus_url() {
+  local url
+  if url=$(olympus_setting "$1"); then
+    olympus_profile_url_ok "$url" && printf '%s' "${url%/}"
+    return 0
+  fi
+  printf '%s' "$2"
+}
+
+# Resolved once per hook. Not exported: only this shell holds them.
+OLYMPUS_KEY=$(olympus_setting api_key 2>/dev/null) || OLYMPUS_KEY=""
+OLYMPUS_URL=$(olympus_url api_url "$OLYMPUS_DEFAULT_API_URL")
 
 olympus_ready() {
-  [ -n "$OLYMPUS_KEY" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1
+  [ -n "$OLYMPUS_KEY" ] && [ -n "$OLYMPUS_URL" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1
 }
 
 # The Authorization header, for curl -H @-: printf is a builtin, so the key reaches curl through a
@@ -53,7 +79,7 @@ olympus_auth() {
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  olympus_auth | curl -sS -m 3 --connect-timeout 2 "$OLYMPUS_API_URL$1" -H @- 2>/dev/null
+  olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -61,7 +87,7 @@ olympus_get() {
 olympus_post() {
   olympus_ready || return 0
   (
-    olympus_auth | curl -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_API_URL$1" \
+    olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
       -H @- -H 'Content-Type: application/json' \
       --data-binary "$2" >/dev/null 2>&1 &
   )

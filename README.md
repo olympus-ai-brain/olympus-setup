@@ -93,19 +93,32 @@ however Claude Code was opened, and the key stays out of the environment of ever
 If no key is found, Claude Code still starts; the server shows as not connected and the
 session-start hook tells the model why.
 
-Which key a session uses, first match wins:
+Which key a session uses: the profile named by `OLYMPUS_PROFILE` (the folder's
+`.claude/settings.local.json`, written by the installer, wins over the shell's), else the
+`[default]` profile. A key in the environment is not read: `OLYMPUS_API_KEY` is no longer.
 
-1. `OLYMPUS_API_KEY` in the environment: for CI or a one-off run.
-2. The profile named by `OLYMPUS_PROFILE`. The folder's `.claude/settings.local.json` (written by
-   the installer) wins over the shell's.
-3. The `[default]` profile.
+`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file.
 
-Do not put `OLYMPUS_API_KEY` in `~/.zshrc` or in the `env` of `~/.claude/settings.json`: from there
-it reaches every project and overrides the profiles. If an older version of this README had you do
-that, remove it and run the installer instead.
+**The key goes only to Olympus.** The hooks, the MCP headers helper and the installers send it only
+to Olympus's own addresses (`https://api.olympus-ai.xyz`, `https://mcp.olympus-ai.xyz/mcp`), and
+the helper only to the exact address the folder's `.mcp.json` names. A company that runs Olympus in its own account (or a local stack)
+puts its addresses in the profile, beside the key they are for; never in a variable, since a
+project's `.claude/settings.json` can set those:
 
-`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file. Optional: `OLYMPUS_MCP_URL` and
-`OLYMPUS_API_URL` override the servers for a company that runs Olympus in its own account.
+```ini
+[cliente]
+api_key = olk_...
+api_url = https://olympus.cliente.com
+mcp_url = https://mcp.olympus.cliente.com/mcp
+```
+
+Then run the installer again for that company: it writes `mcp_url` into the folder's `.mcp.json`.
+An address in the profile must be https, or http to this machine (`http://localhost:3000` for a
+local stack), with no user in it; any other sends nothing, and the installer stops and says so.
+`OLYMPUS_API_URL` and `OLYMPUS_MCP_URL` are no longer read, nor is curl's own configuration
+(`.curlrc`, `CURL_CA_BUNDLE`), and a proxy is skipped for a local stack's http. This guards against an
+address set in the environment, not against an environment someone else controls: whoever sets
+`PATH` or `BASH_ENV` for the hooks runs their own code.
 
 ## What the hooks send
 
