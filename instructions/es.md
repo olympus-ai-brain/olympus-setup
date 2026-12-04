@@ -84,7 +84,7 @@ de tu usuario y abre Claude.
 ### 5. Probalo
 
 Preguntale algo de la empresa, por ejemplo: *"¿Qué clientes tenemos?"*. La respuesta tiene que
-citar de qué página del cerebro sale (algo como `clientes/agro-sur.md`).
+citar de qué página del cerebro sale (algo como `clientes/acme.md`).
 
 ## Si trabajás con más de una empresa
 

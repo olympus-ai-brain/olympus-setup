@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- The change, and the ticket it closes (M6-02) or why it has none. -->
+<!-- The change, and the issue it closes or why it has none. -->
 
 ## How it was tested
 
@@ -14,4 +14,4 @@
 
 <!-- When it goes out, and anything that must happen first. -->
 
-- [ ] It touches a credential, a route, a migration or what reaches the brain, and follows the Security rules of olympus-tech's `AGENTS.md`
+- [ ] It touches a credential, a route, a migration or what reaches the brain, and was reviewed for security

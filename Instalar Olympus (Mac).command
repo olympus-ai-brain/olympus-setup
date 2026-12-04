@@ -145,8 +145,8 @@ name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$/
 [ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
 
 # A key already saved for this company is offered first. Without a screen, an empty second line uses it.
-# The profile's settings, read and checked by the hooks' own rule (lib.sh): where the key may go
-# (backlog M13-03), and curl reading none of its settings from the environment.
+# The profile's settings, read and checked by the hooks' own rule (lib.sh): where the key may go,
+# and curl reading none of its settings from the environment.
 OLYMPUS_PROFILE=$profile
 # shellcheck source=template/.claude/hooks/olympus/lib.sh
 . "$src/.claude/hooks/olympus/lib.sh"

@@ -114,8 +114,8 @@ project's `.claude/settings.json` can set those:
 ```ini
 [cliente]
 api_key = olk_...
-api_url = https://olympus.cliente.com
-mcp_url = https://mcp.olympus.cliente.com/mcp
+api_url = https://olympus.example.com
+mcp_url = https://mcp.olympus.example.com/mcp
 ```
 
 Then run the installer again for that company: it writes `mcp_url` into the folder's `.mcp.json`.
