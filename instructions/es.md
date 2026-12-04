@@ -47,16 +47,24 @@ Para otra empresa, repetí estos pasos con la clave de esa empresa.
 
 Descargá el zip de este repositorio que te pasaron y descomprimilo (doble clic sobre el zip).
 
+Solo vas a abrir el instalador de tu sistema. La carpeta `instructions` tiene esta guía: si hacés
+doble clic en `es.md` y la Mac dice que no hay una aplicación para abrirlo, es normal; abrilo con
+clic derecho > **Abrir con > TextEdit**, o seguí leyendo acá.
+
 ### 2. Abrilo
 
-**En Mac:** doble clic en **Instalar Olympus (Mac).command**.
+**En Mac:**
 
-Si aparece un aviso de que no se puede verificar el desarrollador:
-1. Abrí **Ajustes del Sistema > Privacidad y seguridad**.
-2. Bajá hasta el final y tocá **Abrir igual** al lado de "Instalar Olympus (Mac).command".
-3. Confirmá con tu contraseña de la Mac.
-
-Necesita macOS 15 o más nuevo.
+1. Fijate tu versión en la manzana de arriba a la izquierda > **Acerca de esta Mac**. Necesita
+   **macOS 15 o más nuevo**. Si tenés una anterior, actualizá macOS o usá la **Opción A**: con
+   una versión anterior el instalador abre, pero falla con "Falta jq".
+2. Doble clic en **Instalar Olympus (Mac).command**.
+3. La primera vez, la Mac lo bloquea con un aviso de que no puede verificar al desarrollador o
+   que el archivo puede tener malware. Es normal: el instalador no está firmado por Apple. Tocá
+   **OK** o **Listo** (no **Trasladar a la papelera**) y:
+   1. Abrí **Ajustes del Sistema > Privacidad y seguridad**.
+   2. Bajá hasta el final y tocá **Abrir igualmente** al lado de "Instalar Olympus (Mac).command".
+   3. Confirmá con tu contraseña de la Mac. Si vuelve a preguntar, tocá **Abrir**.
 
 **En Windows:** doble clic en **Instalar Olympus (Windows).bat**.
 
