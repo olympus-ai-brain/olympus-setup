@@ -13,7 +13,7 @@ OLYMPUS_DEFAULT_API_URL="https://api.olympus-ai.xyz"
 # shellcheck disable=SC2034 # read by mcp-headers.sh
 OLYMPUS_DEFAULT_MCP_URL="https://mcp.olympus-ai.xyz/mcp"
 
-# The key goes only to Olympus (backlog M13-03): its own addresses, or the ones saved in the
+# The key goes only to Olympus (backlog M5-03): its own addresses, or the ones saved in the
 # credentials file beside the key they are for (api_url, mcp_url in the same profile), never from
 # the environment, which a project's .claude/settings.json can set. curl's own settings come from
 # there too: -q skips every .curlrc, a CA bundle that trusts another server is unset, and a proxy

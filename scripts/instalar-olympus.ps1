@@ -136,7 +136,7 @@ function Saved-Setting([string]$File, [string]$ProfileName, [string]$Name) {
   return ''
 }
 
-# Where the key goes (backlog M13-03), the hooks' rule (lib.sh): the address saved in the profile
+# Where the key goes (backlog M5-03), the hooks' rule (lib.sh): the address saved in the profile
 # beside its key, which must be https or http to this machine, else Olympus's. Never from the
 # environment. A saved one that breaks the rule stops the installer.
 function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$Default) {
