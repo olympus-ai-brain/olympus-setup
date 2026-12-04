@@ -24,22 +24,31 @@ If you are not sure, start with A.
 
 ## Option A: the Claude chat
 
-1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**.
-2. Fill in:
-   - Name: `Olympus`. If you will connect more than one company, use each one's name, for
-     example `Olympus Pied Piper`.
-   - URL: `https://mcp.olympus-ai.xyz/mcp`
-   - Authentication: **No sign-in**.
-3. Add a header:
-   - Name: `Authorization`
-   - Value: `Bearer ` (with a space at the end) followed directly by your key.
-4. Click **Save**, then **Connect**.
-5. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
-   history) to **Allow** and leave the rest on **Ask**, since those change things in the brain.
-6. Open a new chat and ask your question. Claude uses the brain on its own when it is about the
-   company; you can type `@Olympus` to point it there, but you do not have to.
+1. In the Claude app, go to **Customize > Connectors**, click **+ Add** and choose **Add custom
+   connector**.
+2. For the URL, paste `https://mcp.olympus-ai.xyz/mcp` and click **Continue**.
+3. For the name, use `Olympus`. If you will connect more than one company, use each one's name,
+   for example `Olympus Pied Piper`.
+4. Under **Sign-in method**, choose **API key**:
+   - Paste your key.
+   - Under **Send as**, choose **Authorization: Bearer**.
+5. Click **Add**.
+6. Open the **Olympus** connector, **Permissions** tab. Set the tools that read (Search brain,
+   Read item, List items, Item history) to **Always allow** and leave the rest on **Needs
+   approval**, since those change things in the brain.
+7. Open a new chat. With the **+** button (bottom left), go to **Connectors** and check that
+   **Olympus** is on. Then ask your question: Claude uses the brain when it is about the company.
+
+If you see **Authentication** instead of **Sign-in method**, choose **No sign in** and, under
+**Request headers**, add one named `Authorization` with the value `Bearer ` (with a space) followed
+by your key.
 
 For another company, repeat these steps with that company's key.
+
+**If Claude asks for approval every time it reads the brain** ("Your organization requires your
+approval"), that is a rule of your company's Claude account. You can click **Allow once**: those
+tools only read. To stop it asking, your company's Claude admin goes to **Organization settings >
+Connectors > Olympus**, **Tools** tab, and sets the reading tools to **Always allow**.
 
 ## Option B: the installer (Code tab)
 
@@ -104,3 +113,91 @@ Open the installer again and enter the other company's name and key. Each one ge
 | Your key leaked or you lost it | Tell the admin so they revoke it and give you a new one. Then run the installer again with the new key. |
 
 If none of this solves it, tell whoever gave you Olympus.
+
+## What the brain does
+
+This comes with every Olympus brain, with nothing for you to set up. The right-hand column says what
+to ask Claude to use each one, or **Automatic** if the brain does it on its own. These are not exact
+commands: say it in your own words.
+
+| What it does | How you use it |
+|---|---|
+| **Everything in one place.** Clients, products, processes, policies and people, in pages organized by area and linked to each other. Every fact says which document it comes from. | *"What does the brain know about…?"* · *"Which areas does the brain have?"* |
+| **Everyone sees their part.** Your key says which role you have in each area, and Claude only sees, and shows you, what your role allows. | **Automatic.** |
+| **It answers with sources.** Every answer says which page it used. If something is not in the brain, Claude says so instead of making it up. | **Automatic.** If an answer cites nothing: *"Look it up in the brain."* |
+| **Skills for your role.** Step-by-step recipes your company wrote for recurring tasks. They arrive on their own based on your role, and Claude follows them when a task calls for it. | *"Which skills do I have, and what is each one for?"* |
+| **Feedback from the chat.** Anyone can correct a fact, fill in what is missing or add a document. Claude shows you the draft and sends nothing until you confirm. | *"This is wrong, correct it in the brain."* · *"Add this to the brain."* · *"Add this document to the brain."* |
+| **A reviewer agent that keeps it current.** An Olympus agent reads the team's feedback a few times a day and updates the pages. Anything that needs a decision goes to an admin. | **Automatic.** If you are an admin: *"Which changes are waiting for my approval?"* |
+| **An automatic review.** It looks for pages that contradict each other, outdated facts and gaps, and leaves them noted for the admin. | **Automatic.** If you are an admin: *"Search the whole brain and give me all the inconsistencies I have to review, not just the first few."* · *"What feedback has the team sent?"* |
+| **Every page's history.** Nothing is deleted: each change is kept with its version, who decided it and why. | *"What changed on this page, and why?"* |
+| **It learns from use.** It records how it is used (what was searched for and what was not found) to learn what it is missing. It does not keep your conversations or Claude's answers. | **Automatic.** |
+
+## Getting the most out of the brain
+
+Once connected, the brain is like a colleague who knows the whole company and always tells you
+where an answer comes from. This is what is worth knowing to make the most of it.
+
+### 1. Ask it about the company
+
+Ask the way you would ask someone who has been at the company for years. For example:
+
+- *"What is the process for setting up a new client?"*
+- *"Who handles purchasing, and what do they need from me?"*
+- *"What is our returns policy?"*
+- *"Summarize what we know about this client before tomorrow's meeting."*
+- *"What changed in this policy, and who decided it?"*
+
+You can also have it work with what it knows: *"Using the brain, answer this email"*, *"Put
+together the onboarding for a new person in my area"*.
+
+What helps:
+
+- **Be specific.** Name the client, the area or the date. "What did we promise this client in the
+  last proposal?" works better than "tell me about the client".
+- **Check where it comes from.** Every answer cites the brain page it used. If it cites nothing,
+  it answered from memory: ask it to look in the brain.
+- **If it is not there, it says so.** The brain does not make things up: if something is missing,
+  Claude tells you. That is useful too, because it is a gap to fill (see point 3).
+- **Everyone sees their part.** You see what your role allows. If something you expected does not
+  show up, it may be a permissions matter: check with the admin.
+- **One chat per topic.** For something new, open a new chat.
+
+### 2. Ask it what it can do
+
+Besides pages, the brain has **skills**: step-by-step recipes your company wrote for recurring tasks,
+such as preparing a meeting, writing a proposal or drafting a report. Each role sees its own. Ask:
+
+- *"Which skills do I have, and what is each one for?"*
+- *"Is there a skill for preparing a client meeting?"*
+
+When a skill covers what you ask for, Claude reads it and follows it on its own. You do not need
+to name it.
+
+### 3. Send feedback when something is missing or wrong
+
+The brain gets better with what the team corrects. When an answer is wrong, outdated or incomplete,
+say so in your own words:
+
+- *"This is wrong: someone else is in charge now. Correct it in the brain."*
+- *"Add what we discussed in this meeting to the brain."* (paste the notes)
+- *"Add this document to the brain."* (attach it or paste the text)
+
+Claude shows you the draft before sending it, and sends it only when you say yes. It never sends
+feedback on its own. It does not show up in the brain at once: the Olympus reviewer reads it a few
+times a day and applies it, or passes it to an admin to approve.
+
+### 4. If you are an admin
+
+If your role is admin (or superadmin), the brain keeps things for you to review: the inconsistencies
+its automatic review finds (pages that contradict each other, outdated facts, gaps) and the feedback
+the team sends. Do not wait for them to show up; ask:
+
+- *"Search the whole brain and give me all the inconsistencies I have to review, not just the first few."*
+- *"What feedback has the team sent?"*
+- *"Which changes are waiting for my approval?"*
+
+It lists them numbered, with the evidence for each. Answer in your own words ("number 2 is like
+this; ignore number 3") and Claude sends it to the reviewer, who updates the pages. A short while
+each week is enough to keep the brain current.
+
+The more the team uses it and corrects it, the better its answers get.
