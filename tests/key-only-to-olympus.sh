@@ -1,5 +1,5 @@
 #!/bin/bash
-# The key goes only to Olympus (backlog M13-03). Runs the hooks and the MCP headers helper under a
+# The key goes only to Olympus (backlog M5-03). Runs the hooks and the MCP headers helper under a
 # throwaway HOME, with a fake curl that records where the key would go; nothing reaches the network.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
