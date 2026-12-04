@@ -10,18 +10,14 @@
 OLYMPUS_CREDENTIALS_FILE="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 OLYMPUS_PROFILE_NAME="${OLYMPUS_PROFILE:-default}"
 OLYMPUS_DEFAULT_API_URL="https://api.olympus-ai.xyz"
+# shellcheck disable=SC2034 # read by mcp-headers.sh
+OLYMPUS_DEFAULT_MCP_URL="https://mcp.olympus-ai.xyz/mcp"
 
-# The key goes only to Olympus (backlog M13-03): https and a host under olympus-ai.xyz. Another
-# address comes only from the credentials file, beside the key it is for (api_url in the same
-# profile), never from the environment, which a project's .claude/settings.json can set.
-olympus_url_ok() {
-  local rest host
-  case "$1" in https://*) rest=${1#https://} ;; *) return 1 ;; esac
-  host=${rest%%/*}
-  case "$host" in *[!a-z0-9.-]*) return 1 ;; esac
-  case "$host" in olympus-ai.xyz | *.olympus-ai.xyz) return 0 ;; esac
-  return 1
-}
+# The key goes only to Olympus (backlog M13-03): its own addresses, or the ones saved in the
+# credentials file beside the key they are for (api_url, mcp_url in the same profile), never from
+# the environment, which a project's .claude/settings.json can set. curl's own settings come from
+# the environment too (a .curlrc, a CA bundle that trusts another server): none of them is read.
+unset CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
 
 # An address the person saved in their profile: https, or http to this machine (a local stack).
 olympus_profile_url_ok() {
@@ -54,30 +50,20 @@ olympus_setting() {
   return 1
 }
 
-# The key: OLYMPUS_API_KEY in the environment wins (CI, a one-off run); otherwise api_key in the
-# profile. Prints the key, or fails.
-olympus_key() {
-  if [ -n "${OLYMPUS_API_KEY:-}" ]; then
-    printf '%s' "$OLYMPUS_API_KEY"
-    return 0
-  fi
-  olympus_setting api_key
-}
-
-# Where the key goes: the profile's api_url when the key is the profile's own and the address
-# passes olympus_profile_url_ok; otherwise Olympus's. One that breaks the rule sends nothing (empty).
-olympus_api_url() {
+# Where the key goes: the profile's address ($1: api_url or mcp_url) when it passes
+# olympus_profile_url_ok, else Olympus's ($2). One that breaks the rule sends nothing (empty).
+olympus_url() {
   local url
-  if [ -z "${OLYMPUS_API_KEY:-}" ] && url=$(olympus_setting api_url); then
+  if url=$(olympus_setting "$1"); then
     olympus_profile_url_ok "$url" && printf '%s' "${url%/}"
     return 0
   fi
-  printf '%s' "$OLYMPUS_DEFAULT_API_URL"
+  printf '%s' "$2"
 }
 
 # Resolved once per hook. Not exported: only this shell holds them.
-OLYMPUS_KEY=$(olympus_key 2>/dev/null) || OLYMPUS_KEY=""
-OLYMPUS_URL=$(olympus_api_url)
+OLYMPUS_KEY=$(olympus_setting api_key 2>/dev/null) || OLYMPUS_KEY=""
+OLYMPUS_URL=$(olympus_url api_url "$OLYMPUS_DEFAULT_API_URL")
 
 olympus_ready() {
   [ -n "$OLYMPUS_KEY" ] && [ -n "$OLYMPUS_URL" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1
@@ -92,7 +78,7 @@ olympus_auth() {
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  olympus_auth | curl -sS --max-redirs 0 -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
+  olympus_auth | curl -q -sS -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -100,7 +86,7 @@ olympus_get() {
 olympus_post() {
   olympus_ready || return 0
   (
-    olympus_auth | curl -sS --max-redirs 0 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
+    olympus_auth | curl -q -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
       -H @- -H 'Content-Type: application/json' \
       --data-binary "$2" >/dev/null 2>&1 &
   )

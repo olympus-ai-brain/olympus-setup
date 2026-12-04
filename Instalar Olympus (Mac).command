@@ -30,6 +30,8 @@ fail() {
 }
 
 credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
+# curl reads none of its settings from the environment: the key goes only where this script says.
+unset CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
 
 # Prints a setting of the profile (api_key, api_url, mcp_url), or nothing.
 saved_setting() {
@@ -38,21 +40,25 @@ saved_setting() {
   while IFS= read -r line || [ -n "$line" ]; do
     t=${line//[[:space:]]/}
     case "$t" in
+      '#'* | ';'*) ;;
       '['*']') section=${t#\[}; section=${section%\]} ;;
       "$1"=*) [ "$section" = "$profile" ] && { printf '%s' "${t#"$1"=}"; return 0; } ;;
     esac
   done < "$credentials"
 }
-saved_key() { saved_setting api_key; }
 
-# Where the key goes (backlog M13-03): Olympus's servers, or the addresses saved in the profile
-# beside its key (api_url, mcp_url): https, or http to this machine. Never from the environment.
-https_or() {
-  case "$1" in
-    *@*) printf '%s' "$2" ;;
-    https://?* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) printf '%s' "${1%/}" ;;
-    *) printf '%s' "$2" ;;
+# Where the key goes (backlog M13-03), the hooks' rule (lib.sh): the address saved in the profile
+# beside its key ($1: api_url or mcp_url), which must be https or http to this machine, else
+# Olympus's ($2). Never from the environment. A saved one that breaks the rule stops the installer.
+address() {
+  local url
+  url=$(saved_setting "$1")
+  [ -n "$url" ] || { printf '%s' "$2"; return 0; }
+  case "$url" in
+    *@*) ;;
+    https://?* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) printf '%s' "${url%/}"; return 0 ;;
   esac
+  fail "La dirección $1 de tu perfil ($url) no es https: corregila en ~/.olympus/credentials o borrala."
 }
 
 # Prints each profile that has a key, one per line.
@@ -168,7 +174,7 @@ name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$/
 [ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
 
 # A key already saved for this company is offered first. Without a screen, an empty second line uses it.
-saved=$(saved_key)
+saved=$(saved_setting api_key)
 key=""
 if [ "$gui" = 1 ] && [ "$profile" = "${profiles[$i]:-}" ] && [ -n "$saved" ]; then
   key=$saved
@@ -187,12 +193,12 @@ key=${key//[[:space:]]/}
 [ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
 
-api=$(https_or "$(saved_setting api_url)" https://api.olympus-ai.xyz)
-mcp=$(https_or "$(saved_setting mcp_url)" https://mcp.olympus-ai.xyz/mcp)
+api=$(address api_url https://api.olympus-ai.xyz)
+mcp=$(address mcp_url https://mcp.olympus-ai.xyz/mcp)
 
 # Check the key before saving it. The header reaches curl on stdin, never as an argument.
 status=$(printf 'Authorization: Bearer %s\n' "$key" \
-  | curl -sS --max-redirs 0 -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
+  | curl -q -sS -o /dev/null -w '%{http_code}' -m 10 --connect-timeout 5 "$api/v1/me" -H @- 2>/dev/null) || status=000
 case "$status" in
   200) ;;
   401 | 403) fail "La clave no es válida o fue revocada. Revisá que la copiaste entera o pedile una nueva al admin de Olympus de tu empresa." ;;
