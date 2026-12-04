@@ -35,7 +35,8 @@ Si no sabés cuál, empezá por la A.
 4. Tocá **Save** y después **Connect**.
 5. En los permisos de las herramientas, dejá en **Allow** las que leen (Search brain, Read item,
    List items, Item history) y el resto en **Ask**, porque esas cambian cosas en el cerebro.
-6. Abrí un chat nuevo, escribí `@Olympus` y tu pregunta.
+6. Abrí un chat nuevo y hacé tu pregunta. Claude usa el cerebro solo cuando es sobre la empresa;
+   si querés, escribí `@Olympus` para pedírselo, pero no hace falta.
 
 Para otra empresa, repetí estos pasos con la clave de esa empresa.
 
