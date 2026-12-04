@@ -1,4 +1,4 @@
-# olympus-setup
+# Olympus Setup
 
 [Olympus](https://olympus-ai.xyz) gives a company a brain: what it knows (clients, products,
 processes, policies) in one place, connected to the copilots its team already uses, and kept up to
