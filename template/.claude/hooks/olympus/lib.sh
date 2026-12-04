@@ -16,8 +16,9 @@ OLYMPUS_DEFAULT_MCP_URL="https://mcp.olympus-ai.xyz/mcp"
 # The key goes only to Olympus (backlog M13-03): its own addresses, or the ones saved in the
 # credentials file beside the key they are for (api_url, mcp_url in the same profile), never from
 # the environment, which a project's .claude/settings.json can set. curl's own settings come from
-# the environment too (a .curlrc, a CA bundle that trusts another server): none of them is read.
-unset CURL_HOME CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
+# there too: -q skips every .curlrc, a CA bundle that trusts another server is unset, and a proxy
+# is skipped for a local stack's http, where it would read the key (https stays a sealed tunnel).
+unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
 
 # An address the person saved in their profile: https, or http to this machine (a local stack).
 olympus_profile_url_ok() {
@@ -78,7 +79,7 @@ olympus_auth() {
 # GET a path of the API; prints the body, or nothing. Waits at most 3 seconds.
 olympus_get() {
   olympus_ready || return 1
-  olympus_auth | curl -q -sS -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
+  olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -m 3 --connect-timeout 2 "$OLYMPUS_URL$1" -H @- 2>/dev/null
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
@@ -86,7 +87,7 @@ olympus_get() {
 olympus_post() {
   olympus_ready || return 0
   (
-    olympus_auth | curl -q -sS -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
+    olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
       -H @- -H 'Content-Type: application/json' \
       --data-binary "$2" >/dev/null 2>&1 &
   )

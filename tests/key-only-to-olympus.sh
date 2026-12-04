@@ -10,7 +10,9 @@ cat > "$tmp/bin/curl" <<'CURL'
 url=""; for a in "$@"; do case "$a" in http*) url=$a ;; esac; done
 # What curl would read on its own: a .curlrc unless -q comes first, and a CA bundle from the environment.
 [ "$1" = -q ] || url="$url+curlrc"
-[ -z "${CURL_HOME:-}${CURL_CA_BUNDLE:-}" ] || url="$url+env"
+[ -z "${CURL_CA_BUNDLE:-}${SSL_CERT_FILE:-}" ] || url="$url+env"
+# A proxy reads a plain-http request, key included, unless curl is told to skip it.
+case "$url $*" in http://*--noproxy*) ;; http://*) [ -z "${http_proxy:-}${ALL_PROXY:-}${all_proxy:-}" ] || url="$url+proxy" ;; esac
 case "$(cat)" in *olk_test*) echo "$url" >> "$CURL_LOG" ;; esac
 printf '{}'
 CURL
@@ -40,7 +42,8 @@ expect "the profile's own api_url" "$(sent_to OLYMPUS_PROFILE=own)" https://olym
 expect "a profile's http address sends nothing" "$(sent_to OLYMPUS_PROFILE=plain)" nowhere
 expect "a profile's http to this machine (a local stack)" "$(sent_to OLYMPUS_PROFILE=local)" http://localhost:3000/v1/me
 expect "a key in the environment is not read" "$(sent_to OLYMPUS_API_KEY=olk_test OLYMPUS_PROFILE=nobody)" nowhere
-expect "curl reads no .curlrc and no CA bundle of a project's" "$(sent_to OLYMPUS_PROFILE=acme CURL_HOME=/tmp CURL_CA_BUNDLE=/tmp/ca.pem)" https://api.olympus-ai.xyz/v1/me
+expect "curl reads no .curlrc and no CA bundle of a project's" "$(sent_to OLYMPUS_PROFILE=acme CURL_CA_BUNDLE=/tmp/ca.pem SSL_CERT_FILE=/tmp/ca.pem)" https://api.olympus-ai.xyz/v1/me
+expect "a local stack's http skips a proxy" "$(sent_to OLYMPUS_PROFILE=local http_proxy=http://proxy.example:8080 ALL_PROXY=http://proxy.example:8080)" http://localhost:3000/v1/me
 expect "helper: Olympus's MCP" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz/mcp)" key
 expect "helper: another address" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://evil.example/mcp)" none
 expect "helper: Olympus's name in the path" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://evil.example/a.olympus-ai.xyz)" none

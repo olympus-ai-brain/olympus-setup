@@ -116,7 +116,9 @@ Then run the installer again for that company: it writes `mcp_url` into the fold
 An address in the profile must be https, or http to this machine (`http://localhost:3000` for a
 local stack), with no user in it; any other sends nothing, and the installer stops and says so.
 `OLYMPUS_API_URL` and `OLYMPUS_MCP_URL` are no longer read, nor is curl's own configuration
-(`.curlrc`, `CURL_CA_BUNDLE`).
+(`.curlrc`, `CURL_CA_BUNDLE`), and a proxy is skipped for a local stack's http. This guards against an
+address set in the environment, not against an environment someone else controls: whoever sets
+`PATH` or `BASH_ENV` for the hooks runs their own code.
 
 ## What the hooks send
 
