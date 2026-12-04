@@ -27,7 +27,7 @@ If you are not sure, start with A.
 1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**.
 2. Fill in:
    - Name: `Olympus`. If you will connect more than one company, use each one's name, for
-     example `Olympus Cacta`.
+     example `Olympus Pied Piper`.
    - URL: `https://mcp.olympus-ai.xyz/mcp`
    - Authentication: **No sign-in**.
 3. Add a header:
@@ -67,19 +67,19 @@ If it offers to install **Git for Windows**, accept: Claude needs it to connect 
 
 The installer's windows are in Spanish:
 
-- **Nombre de la empresa** (company name): whatever you want to call it, for example `Cacta`.
+- **Nombre de la empresa** (company name): whatever you want to call it, for example `Pied Piper`.
 - **Tu clave de Olympus** (your key): paste it whole. It is hidden while you type; that is normal.
 
 If you already have companies saved, the installer lists them first: pick one and it does not ask for
 the key (on Windows, leave it empty). For a new one, pick **Otra empresa…** (on Windows, type the name).
 
-The installer checks that the key works. If it does, it creates an **Olympus/Cacta** folder inside
+The installer checks that the key works. If it does, it creates an **Olympus/Pied Piper** folder inside
 your user folder and opens Claude.
 
 ### 4. Open the folder in Claude
 
 1. In the Claude app, go to the **Code** tab.
-2. Choose the **Olympus/Cacta** folder (the one the installer created).
+2. Choose the **Olympus/Pied Piper** folder (the one the installer created).
 3. The first time, Claude asks two questions: whether you trust the folder and whether you approve
    the `olympus` server. Answer yes to both.
 
@@ -91,7 +91,7 @@ cite the brain page it comes from (something like `clientes/agro-sur.md`).
 ## If you work with more than one company
 
 Open the installer again and enter the other company's name and key. Each one gets its own folder
-(`Olympus/Cacta`, `Olympus/Other`). In Claude, the folder you choose decides which brain you talk to.
+(`Olympus/Pied Piper`, `Olympus/Other`). In Claude, the folder you choose decides which brain you talk to.
 
 ## If something does not work
 
