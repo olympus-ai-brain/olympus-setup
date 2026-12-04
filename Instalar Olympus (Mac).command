@@ -49,14 +49,16 @@ saved_setting() {
 
 # Where the key goes (backlog M13-03), the hooks' rule (lib.sh): the address saved in the profile
 # beside its key ($1: api_url or mcp_url), which must be https or http to this machine, else
-# Olympus's ($2). Never from the environment. A saved one that breaks the rule stops the installer.
+# Olympus's ($2), in REPLY. Never from the environment. A saved one that breaks the rule stops the
+# installer: run in this shell, not in $(...), so fail ends it.
 address() {
   local url
   url=$(saved_setting "$1")
-  [ -n "$url" ] || { printf '%s' "$2"; return 0; }
+  REPLY=$2
+  [ -n "$url" ] || return 0
   case "$url" in
     *@*) ;;
-    https://?* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) printf '%s' "${url%/}"; return 0 ;;
+    https://?* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) REPLY=${url%/}; return 0 ;;
   esac
   fail "La dirección $1 de tu perfil ($url) no es https: corregila en ~/.olympus/credentials o borrala."
 }
@@ -193,8 +195,8 @@ key=${key//[[:space:]]/}
 [ -n "$key" ] || fail "Falta la clave. Volvé a abrir el instalador."
 
 
-api=$(address api_url https://api.olympus-ai.xyz)
-mcp=$(address mcp_url https://mcp.olympus-ai.xyz/mcp)
+address api_url https://api.olympus-ai.xyz; api=$REPLY
+address mcp_url https://mcp.olympus-ai.xyz/mcp; mcp=$REPLY
 
 # Check the key before saving it. The header reaches curl on stdin, never as an argument.
 status=$(printf 'Authorization: Bearer %s\n' "$key" \
