@@ -7,13 +7,12 @@
 # profile, and opens Claude. Same job as scripts/instalar-olympus.ps1 on Windows.
 #
 # Without a screen (stdin is not a terminal), it reads two lines from stdin instead: the company
-# name, then the key. That is how it is tested. --gui shows the dialogs anyway: the signed app
-# (scripts/build-mac.sh) runs it with no terminal.
+# name, then the key. That is how it is tested.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 src="$here/template"
-{ [ -t 0 ] || [ "${1:-}" = --gui ]; } && gui=1 || gui=0
+[ -t 0 ] && gui=1 || gui=0
 
 # AppleScript strings are built only from fixed text and the company name (never the key).
 as_quote() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
