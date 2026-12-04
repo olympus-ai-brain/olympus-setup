@@ -26,7 +26,8 @@ if (-not $NoGui) {
 }
 
 function Say([string]$Text, [string]$Icon = 'Information') {
-  if ($NoGui) { Write-Output $Text; return }
+  # Write-Host: shown even when the caller captures the output ($Api = Address ...).
+  if ($NoGui) { Write-Host $Text; return }
   [void][System.Windows.Forms.MessageBox]::Show($Text, 'Olympus', 'OK', $Icon)
 }
 
@@ -113,8 +114,8 @@ function Saved-Companies([string]$File) {
   $section = ''
   foreach ($line in [IO.File]::ReadAllLines($File)) {
     $t = $line -replace '\s', ''
-    if ($t -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -like 'api_key=*' -and $section) {
+    if ($t -cmatch '^\[(.+)\]$') { $section = $Matches[1]; continue }
+    if ($t -clike 'api_key=?*' -and $section) {
       $n = if ($folders[$section]) { $folders[$section] } else { $section }
       if (-not $byName.Contains($n)) { $byName[$n] = $section }
     }
@@ -130,7 +131,7 @@ function Saved-Setting([string]$File, [string]$ProfileName, [string]$Name) {
     $t = $line -replace '\s', ''
     if ($t -clike '#*' -or $t -clike ';*') { continue }
     if ($t -cmatch '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -clike "$Name=*" -and $section -ceq $ProfileName) { return $t.Substring($Name.Length + 1) }
+    if ($t -clike "$Name=?*" -and $section -ceq $ProfileName) { return $t.Substring($Name.Length + 1) }
   }
   return ''
 }
@@ -156,13 +157,13 @@ function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
   if (Test-Path $File) {
     foreach ($line in [IO.File]::ReadAllLines($File)) {
       $t = $line -replace '\s', ''
-      if ($t -match '^\[(.+)\]$') {
+      if ($t -cmatch '^\[(.+)\]$') {
         $section = $Matches[1]
         $out.Add($line)
-        if ($section -eq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
+        if ($section -ceq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
         continue
       }
-      if ($t -like 'api_key=*' -and $section -eq $ProfileName) { continue }
+      if ($t -clike 'api_key=*' -and $section -ceq $ProfileName) { continue }
       $out.Add($line)
     }
   }
