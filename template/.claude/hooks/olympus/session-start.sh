@@ -10,7 +10,12 @@ session=$(printf '%s' "$input" | jq -r '.session_id // ""')
 source=$(printf '%s' "$input" | jq -r '.source // ""')
 
 if [ -z "$OLYMPUS_KEY" ]; then
-  olympus_context SessionStart "Olympus: no key found (neither OLYMPUS_API_KEY nor api_key under [$OLYMPUS_PROFILE_NAME] in $OLYMPUS_CREDENTIALS_FILE), so the company brain is not connected. If the user asks about the company, say the brain is not connected and tell them to run the Olympus installer again to save their key. Do not answer from memory."
+  olympus_context SessionStart "Olympus: no key found (no api_key under [$OLYMPUS_PROFILE_NAME] in $OLYMPUS_CREDENTIALS_FILE), so the company brain is not connected. If the user asks about the company, say the brain is not connected and tell them to run the Olympus installer again to save their key. Do not answer from memory."
+  exit 0
+fi
+
+if [ -z "$OLYMPUS_URL" ]; then
+  olympus_context SessionStart "Olympus: the api_url saved under [$OLYMPUS_PROFILE_NAME] in $OLYMPUS_CREDENTIALS_FILE is not https (nor http to this machine), so the key is not sent and the company brain is not connected. If the user asks about the company, say so and tell them to fix that address or run the Olympus installer again."
   exit 0
 fi
 
