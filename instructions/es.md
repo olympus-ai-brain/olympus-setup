@@ -2,7 +2,8 @@
 
 Olympus es el cerebro de tu empresa: clientes, productos, procesos y políticas en un solo lugar.
 Esta guía conecta tu Claude a ese cerebro para que le puedas preguntar cosas de la empresa.
-Lleva unos 5 minutos y no hace falta saber programar.
+Lleva unos 5 minutos y no hace falta saber programar. Para saber más de Olympus, entrá a
+[olympus-ai.xyz](https://olympus-ai.xyz).
 
 [English version](en.md)
 
