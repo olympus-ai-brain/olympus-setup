@@ -15,7 +15,7 @@ case "$(cat)" in *olk_test*) echo "$url" >> "$CURL_LOG" ;; esac
 printf '{}'
 CURL
 chmod +x "$tmp/bin/curl"
-printf '[acme]\napi_key = olk_test\n\n[own]\napi_key = olk_test\napi_url = https://olympus.client.example\nmcp_url = https://mcp.client.example/mcp\n\n[plain]\napi_key = olk_test\napi_url = http://olympus.client.example\n\n[local]\napi_key = olk_test\napi_url = http://localhost:3000\nmcp_url = http://localhost:3100/mcp\n' > "$tmp/home/.olympus/credentials"
+printf '[acme]\napi_key = olk_test\n\n[own]\napi_key = olk_test\napi_url = https://olympus.client.example\nmcp_url = https://mcp.client.example/mcp\n\n[plain]\napi_key = olk_test\napi_url = http://olympus.client.example\n\n[local]\napi_key = olk_test\napi_url = http://localhost:3000\nmcp_url = http://localhost:3100/mcp\n\n[badmcp]\napi_key = olk_test\nmcp_url = http://mcp.client.example/mcp\n' > "$tmp/home/.olympus/credentials"
 hooks=template/.claude/hooks/olympus
 failed=0
 
@@ -54,5 +54,14 @@ expect "helper: the profile's own mcp_url" "$(helper OLYMPUS_PROFILE=own CLAUDE_
 expect "helper: the profile's own local mcp_url" "$(helper OLYMPUS_PROFILE=local CLAUDE_CODE_MCP_SERVER_URL=http://localhost:3100/mcp)" key
 expect "helper: another profile's mcp_url" "$(helper OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.client.example/mcp)" none
 expect "helper: a profile's http mcp_url" "$(helper OLYMPUS_PROFILE=plain CLAUDE_CODE_MCP_SERVER_URL=http://olympus.client.example/mcp)" none
+# The Mac installer, headless (company name, then key, on stdin): a profile address that breaks
+# the rule stops it before the key goes anywhere, and leaves no folder.
+install() {
+  : > "$tmp/log"
+  printf '%s\nolk_test\n' "$1" | env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" bash "Instalar Olympus (Mac).command" >/dev/null 2>&1
+  echo "exit=$? sent=$([ -s "$tmp/log" ] && echo yes || echo no) folder=$([ -d "$tmp/home/Olympus/$1" ] && echo yes || echo no)"
+}
+expect "installer: a profile's http api_url stops it" "$(install Plain)" "exit=1 sent=no folder=no"
+expect "installer: a profile's http mcp_url stops it" "$(install Badmcp)" "exit=1 sent=no folder=no"
 expect ".mcp.json reads no variable for its address" "$(jq -r .mcpServers.olympus.url template/.mcp.json)" https://mcp.olympus-ai.xyz/mcp
 exit $failed
