@@ -1,6 +1,7 @@
 #!/bin/bash
 # The key goes only to Olympus (backlog M5-03). Runs the hooks and the MCP headers helper under a
 # throwaway HOME, with a fake curl that records where the key would go; nothing reaches the network.
+# The key is in the file, as on Linux; the keychain is tests/key-in-keychain.sh.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
@@ -24,13 +25,13 @@ failed=0
 # Where a hook's GET sends the key: the address, or "nowhere".
 sent_to() {
   : > "$tmp/log"
-  env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" "$@" bash -c ". $hooks/lib.sh; olympus_get /v1/me >/dev/null"
+  env -i HOME="$tmp/home" OSTYPE=linux-gnu PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" "$@" bash -c ". $hooks/lib.sh; olympus_get /v1/me >/dev/null"
   [ -s "$tmp/log" ] && cat "$tmp/log" || echo nowhere
 }
 # Whether the headers helper hands the key over for the address Claude Code says it calls.
 helper() {
   local out
-  out=$(env -i HOME="$tmp/home" PATH=/usr/bin:/bin "$@" bash "$hooks/mcp-headers.sh" 2>/dev/null)
+  out=$(env -i HOME="$tmp/home" OSTYPE=linux-gnu PATH=/usr/bin:/bin "$@" bash "$hooks/mcp-headers.sh" 2>/dev/null)
   case "$out" in *olk_test*) echo key ;; *) echo none ;; esac
 }
 expect() {
@@ -61,7 +62,7 @@ expect "helper: a profile's http mcp_url" "$(helper OLYMPUS_PROFILE=plain CLAUDE
 # the rule stops it before the key goes anywhere, and leaves no folder.
 install() {
   : > "$tmp/log"
-  printf '%s\nolk_test\n' "$1" | env -i HOME="$tmp/home" PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" bash "Instalar Olympus (Mac).command" >/dev/null 2>&1
+  printf '%s\nolk_test\n' "$1" | env -i HOME="$tmp/home" OSTYPE=linux-gnu PATH="$tmp/bin:/usr/bin:/bin" CURL_LOG="$tmp/log" bash "Instalar Olympus (Mac).command" >/dev/null 2>&1
   echo "exit=$? sent=$([ -s "$tmp/log" ] && echo yes || echo no) folder=$([ -d "$tmp/home/Olympus/$1" ] && echo yes || echo no)"
 }
 expect "installer: a profile's http api_url stops it" "$(install Plain)" "exit=1 sent=no folder=no"

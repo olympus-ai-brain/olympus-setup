@@ -1,8 +1,9 @@
 ﻿# Double-click installer for Windows. "Instalar Olympus (Windows).bat" at the root of the repo runs it.
 #
 # Same job as "Instalar Olympus (Mac).command" on a Mac: asks for the company name and the key, checks
-# the key against the brain, saves it as that company's profile in %USERPROFILE%\.olympus\credentials,
-# sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
+# the key against the brain, saves it in Windows's Credential Manager under that company's profile
+# (%USERPROFILE%\.olympus\credentials keeps the profile and its addresses, and a key still there is
+# moved), sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
 #
 # Claude Code runs the hooks and the MCP headers helper with Git Bash on Windows, so the folder gets
 # the same bash scripts as on a Mac. This installer checks for Git for Windows and offers to
@@ -102,6 +103,32 @@ function Winget-Install([string]$Id) {
   return ($LASTEXITCODE -eq 0)
 }
 
+# The key in Windows's Credential Manager, as the hooks read it (lib.sh): PasswordVault, resource
+# olympus, user the profile. Built into Windows PowerShell 5.1, so no compiled code and no
+# cmdkey, whose arguments any process list shows.
+function Vault {
+  [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
+  return New-Object Windows.Security.Credentials.PasswordVault
+}
+
+function Vault-Key([string]$ProfileName) {
+  try { $c = (Vault).Retrieve('olympus', $ProfileName); $c.RetrievePassword(); return $c.Password } catch { return '' }
+}
+
+function Vault-Save([string]$ProfileName, [string]$Key) {
+  $v = Vault
+  try { $v.Remove($v.Retrieve('olympus', $ProfileName)) } catch { }
+  $v.Add((New-Object Windows.Security.Credentials.PasswordCredential('olympus', $ProfileName, $Key)))
+  if ((Vault-Key $ProfileName) -cne $Key) { throw 'The key did not read back from Credential Manager.' }
+}
+
+# The profile's key: Credential Manager's, else the api_key a former install left in the file.
+function Get-Key([string]$File, [string]$ProfileName) {
+  $k = Vault-Key $ProfileName
+  if ($k) { return $k }
+  return (Saved-Setting $File $ProfileName 'api_key')
+}
+
 # Each profile with a key, by the name of the Olympus folder pinned to it (or the profile itself).
 function Saved-Companies([string]$File) {
   $byName = [ordered]@{}
@@ -111,14 +138,13 @@ function Saved-Companies([string]$File) {
     try { $p = (Get-Content -Raw (Join-Path $d.FullName '.claude\settings.local.json') | ConvertFrom-Json).env.OLYMPUS_PROFILE } catch { $p = $null }
     if ($p) { $folders[$p] = $d.Name }
   }
-  $section = ''
   foreach ($line in [IO.File]::ReadAllLines($File)) {
     $t = $line -replace '\s', ''
-    if ($t -cmatch '^\[(.+)\]$') { $section = $Matches[1]; continue }
-    if ($t -clike 'api_key=?*' -and $section) {
-      $n = if ($folders[$section]) { $folders[$section] } else { $section }
-      if (-not $byName.Contains($n)) { $byName[$n] = $section }
-    }
+    if ($t -cnotmatch '^\[(.+)\]$') { continue }
+    $section = $Matches[1]
+    if (-not (Get-Key $File $section)) { continue }
+    $n = if ($folders[$section]) { $folders[$section] } else { $section }
+    if (-not $byName.Contains($n)) { $byName[$n] = $section }
   }
   return $byName
 }
@@ -146,9 +172,11 @@ function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$De
   Fail "La dirección $Name de tu perfil ($url) no es https: corregila en $File o borrala."
 }
 
-# Rewrite the credentials file: the profile's api_key replaced right after its header, a new
-# profile appended, every other line kept. LF line endings and no BOM, so the bash hooks read it.
+# The key to Credential Manager, then the credentials file rewritten: the profile's header kept
+# (appended when new) with no api_key, every other line kept. LF line endings and no BOM, so the
+# bash hooks read it.
 function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
+  Vault-Save $ProfileName $Key
   $dir = Split-Path -Parent $File
   if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir | Out-Null }
   $out = New-Object System.Collections.Generic.List[string]
@@ -160,7 +188,7 @@ function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
       if ($t -cmatch '^\[(.+)\]$') {
         $section = $Matches[1]
         $out.Add($line)
-        if ($section -ceq $ProfileName -and -not $written) { $out.Add("api_key = $Key"); $written = $true }
+        if ($section -ceq $ProfileName) { $written = $true }
         continue
       }
       if ($t -clike 'api_key=*' -and $section -ceq $ProfileName) { continue }
@@ -170,7 +198,6 @@ function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
   if (-not $written) {
     if ($out.Count -gt 0) { $out.Add('') }
     $out.Add("[$ProfileName]")
-    $out.Add("api_key = $Key")
   }
   [IO.File]::WriteAllText($File, (($out -join "`n") + "`n"), $Utf8)
 }
@@ -216,7 +243,7 @@ $profileName = if ($Saved.Contains($name)) { $Saved[$name] } else { ($plain.ToLo
 if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
 
 # An empty key uses the one already saved for this company.
-if (-not $key) { $key = Saved-Setting $credentials $profileName 'api_key' }
+if (-not $key) { $key = Get-Key $credentials $profileName }
 if (-not $key) { Fail 'Falta la clave. Volvé a abrir el instalador.' }
 
 $Api = Address $credentials $profileName 'api_url' 'https://api.olympus-ai.xyz'
@@ -234,8 +261,9 @@ try {
   Fail 'No se pudo llegar a Olympus (sin internet, o el servidor no respondió). Probá de nuevo en un rato.'
 }
 
-# --- The key, in the same file the bash scripts read (Git Bash's ~ is %USERPROFILE%).
-try { Save-Key $credentials $profileName $key } catch { Fail "No se pudo guardar la clave en $credentials." }
+# --- The key, in Credential Manager, where the bash scripts read it; the profile in the same file
+# they read (Git Bash's ~ is %USERPROFILE%).
+try { Save-Key $credentials $profileName $key } catch { Fail 'No se pudo guardar la clave en el Administrador de credenciales de Windows. Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus.' }
 $key = $null
 
 # --- The folder: a copy of template\ pinned to the profile. It is the installer's own folder,

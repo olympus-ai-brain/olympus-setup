@@ -58,7 +58,7 @@ The step-by-step guide for people who do not use the Terminal is in `instruction
 [Spanish](instructions/es.md) and [English](instructions/en.md).
 
 **The installers (double-click).** Unzip this repo and run the one for your computer. It asks for
-the company name and the key, checks the key, saves it as that company's profile, prepares the
+the company name and the key, checks the key, saves it in the system's keychain under that company's profile, prepares the
 folder `Olympus/<Company>` in your user folder, and opens Claude. Then, in Claude, open the Code tab
 and choose that folder. Run it again for another company. The companies whose key is already saved
 are listed first: picking one asks for nothing else (on Windows, leave the key empty).
@@ -70,7 +70,8 @@ are listed first: picking one asks for nothing else (on Windows, leave the key e
 | Blocked the first time? | It is not signed: System Settings > Privacy & Security > "Open Anyway" | SmartScreen: "More info" > "Run anyway" |
 
 On Windows, Claude Code runs hooks and the MCP headers helper with Git Bash, so the folder uses the
-same bash scripts as on a Mac, and the key goes to the same `%USERPROFILE%\.olympus\credentials`.
+same bash scripts as on a Mac, the profile goes to the same `%USERPROFILE%\.olympus\credentials`,
+and the key to Windows's Credential Manager.
 The Windows installer has not been tried on a Windows machine yet.
 
 Without a screen (stdin piped), the Mac installer reads the two answers from stdin instead of
@@ -79,21 +80,40 @@ dialogs:
 
 ### Keys and profiles: one per company brain
 
-The installer saves each company's key as its own profile in `~/.olympus/credentials`, the way the
-AWS CLI keeps its credentials, and pins that company's folder to it:
+The installer saves each company's key in the system's keychain, under that company's profile, and
+pins that company's folder to the profile. `~/.olympus/credentials` lists the profiles, the way the
+AWS CLI keeps its credentials, with an address when the company has its own (below), and no key:
 
 ```ini
-# ~/.olympus/credentials (mode 600; running the installer again replaces that profile's key and keeps the rest)
-[default]
-api_key = olk_...
-
+# ~/.olympus/credentials (mode 600; running the installer again keeps every other line)
 [pied-piper]
-api_key = olk_...
+
+[cliente]
+api_url = https://olympus.cliente.com
 ```
 
-Why a file and not `~/.zshrc`: only the Terminal reads `~/.zshrc`. The app and VS Code start
-without it, so the key arrives empty and the brain answers "invalid credential". The MCP server
-(through `.claude/hooks/olympus/mcp-headers.sh`) and the hooks read the file themselves, so it works
+| | Where the key is | How the hooks read it |
+|---|---|---|
+| Mac | Keychain, login keychain: service `olympus`, account the profile (Keychain Access shows it as "Olympus (pied-piper)") | `security find-generic-password -w` |
+| Windows | Credential Manager, Web Credentials: resource `olympus`, user the profile | PowerShell's built-in `PasswordVault` |
+| Linux | `api_key = olk_...` under the profile in the file, mode 600 | the file |
+
+A key a former install left in the file is moved to the keychain the next time the installer runs
+for that company, and removed from the file; until then the hooks still read it there. Each
+company's key moves on its own install, since the hooks in that company's folder are updated then.
+
+The key never becomes an argument another process can see: the Mac installer adds the item through
+`security -i`, which reads the command from stdin, and the hooks get it back on a pipe. The item
+trusts only `/usr/bin/security`, so the hooks read it with no prompt, and any program of yours could
+read it the same way, as it could read the file before; what the keychain adds is that the key is
+encrypted at rest, with your login, and kept out of backups and synced dotfiles. On Windows the
+same holds for Credential Manager; its Web Credentials may sync to your other Windows devices if
+password sync is on for your Microsoft account. A locked keychain (a session over SSH) gives no key:
+the hooks send nothing.
+
+Why not `~/.zshrc`: only the Terminal reads `~/.zshrc`. The app and VS Code start without it, so
+the key arrives empty and the brain answers "invalid credential". The MCP server (through
+`.claude/hooks/olympus/mcp-headers.sh`) and the hooks read the keychain themselves, so it works
 however Claude Code was opened, and the key stays out of the environment of every other program.
 
 If no key is found, Claude Code still starts; the server shows as not connected and the
@@ -103,17 +123,17 @@ Which key a session uses: the profile named by `OLYMPUS_PROFILE` (the folder's
 `.claude/settings.local.json`, written by the installer, wins over the shell's), else the
 `[default]` profile. A key in the environment is not read: `OLYMPUS_API_KEY` is no longer.
 
-`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file.
+`OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file (the profiles; the key stays in the
+keychain).
 
 **The key goes only to Olympus.** The hooks, the MCP headers helper and the installers send it only
 to Olympus's own addresses (`https://api.olympus-ai.xyz`, `https://mcp.olympus-ai.xyz/mcp`), and
 the helper only to the exact address the folder's `.mcp.json` names. A company that runs Olympus in its own account (or a local stack)
-puts its addresses in the profile, beside the key they are for; never in a variable, since a
+puts its addresses in the profile whose key they are for; never in a variable, since a
 project's `.claude/settings.json` can set those:
 
 ```ini
 [cliente]
-api_key = olk_...
 api_url = https://olympus.cliente.com
 mcp_url = https://mcp.olympus.cliente.com/mcp
 ```

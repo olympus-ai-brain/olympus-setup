@@ -2,16 +2,18 @@
 # Double-click installer for people who do not use the Terminal (macOS).
 #
 # Asks for the company name and the key in macOS dialogs, checks the key against the brain, saves
-# it as that company's profile in ~/.olympus/credentials, sets up the folder ~/Olympus/<Company>
-# pinned to that profile, and opens Claude. Same job as scripts/instalar-olympus.ps1 on Windows.
+# it in the Keychain under that company's profile (~/.olympus/credentials keeps the profile and its
+# addresses, and a key still there is moved), sets up the folder ~/Olympus/<Company> pinned to that
+# profile, and opens Claude. Same job as scripts/instalar-olympus.ps1 on Windows.
 #
 # Without a screen (stdin is not a terminal), it reads two lines from stdin instead: the company
-# name, then the key. That is how it is tested.
+# name, then the key. That is how it is tested. --gui shows the dialogs anyway: the signed app
+# (scripts/build-mac.sh) runs it with no terminal.
 set -uo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
 src="$here/template"
-[ -t 0 ] && gui=1 || gui=0
+{ [ -t 0 ] || [ "${1:-}" = --gui ]; } && gui=1 || gui=0
 
 # AppleScript strings are built only from fixed text and the company name (never the key).
 as_quote() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
@@ -31,18 +33,21 @@ fail() {
 
 credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 
+# The hooks' own rules (lib.sh): where the key is kept, where it may go (backlog M5-03), and curl
+# reading none of its settings from the environment.
+# shellcheck source=template/.claude/hooks/olympus/lib.sh
+. "$src/.claude/hooks/olympus/lib.sh"
 
-# Prints each profile that has a key, one per line.
+# Prints each profile that has a key, in the Keychain or the file, one per line.
 saved_profiles() {
-  local line t section=""
+  local line t p
   [ -f "$credentials" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     t=${line//[[:space:]]/}
-    case "$t" in
-      '['*']') section=${t#\[}; section=${section%\]} ;;
-      api_key=*) [ -n "$section" ] && printf '%s\n' "$section" ;;
-    esac
-  done < "$credentials" | awk '!seen[$0]++'
+    case "$t" in '['*']') t=${t#\[}; printf '%s\n' "${t%\]}" ;; esac
+  done < "$credentials" | awk '!seen[$0]++' | while IFS= read -r p; do
+    (OLYMPUS_PROFILE_NAME=$p; olympus_key >/dev/null) && printf '%s\n' "$p"
+  done
 }
 
 # Prints the name of the ~/Olympus folder pinned to a profile, or the profile itself.
@@ -55,11 +60,27 @@ company_name() {
   printf '%s' "$1"
 }
 
-# Rewrite the credentials file: the profile's api_key replaced right after its header, a new
-# profile appended, every other line kept. Mode 600 in a 700 folder. The key never becomes an
-# argument of a command.
+# The key in the login Keychain: service olympus, account the profile. The old item is deleted
+# first, since updating one asks the person to allow it. `security -i` reads the add from stdin, so
+# the key is not an argument any process list shows; -T trusts /usr/bin/security alone, which is how
+# the hooks read it without a prompt. Both values are checked, as they are quoted into that line.
+keychain_put() {
+  case "$key$profile" in *[!A-Za-z0-9_.-]*) return 1 ;; esac
+  security delete-generic-password -s "$OLYMPUS_KEYCHAIN_SERVICE" -a "$profile" >/dev/null 2>&1
+  printf 'add-generic-password -s %s -a %s -l "Olympus (%s)" -T /usr/bin/security -w %s\n' \
+    "$OLYMPUS_KEYCHAIN_SERVICE" "$profile" "$profile" "$key" | security -i >/dev/null 2>&1 || return 1
+  [ "$(olympus_keychain_key)" = "$key" ]
+}
+
+# Rewrite the credentials file: the profile's header kept (appended when new) with no api_key, as
+# the key is in the Keychain, every other line kept. Off macOS there is no Keychain: the key goes
+# right after the header, as before. Mode 600 in a 700 folder. The key never becomes an argument.
 save_key() (
-  local file="$credentials" dir tmp line t section="" written=0
+  local file="$credentials" dir tmp line t section="" written=0 entry=""
+  case "${OSTYPE:-}" in
+    darwin*) keychain_put || return 1 ;;
+    *) entry="api_key = $key" ;;
+  esac
   dir=$(dirname "$file")
   umask 077
   mkdir -p "$dir" && chmod 700 "$dir" || return 1
@@ -72,7 +93,7 @@ save_key() (
           section=${t#\[}; section=${section%\]}
           printf '%s\n' "$line"
           if [ "$section" = "$profile" ] && [ "$written" = 0 ]; then
-            printf 'api_key = %s\n' "$key"
+            [ -z "$entry" ] || printf '%s\n' "$entry"
             written=1
           fi
           continue ;;
@@ -82,7 +103,7 @@ save_key() (
     done < "$file" > "$tmp" || { rm -f "$tmp"; return 1; }
   fi
   if [ "$written" = 0 ]; then
-    { [ -s "$tmp" ] && echo; printf '[%s]\napi_key = %s\n' "$profile" "$key"; } >> "$tmp"
+    { [ -s "$tmp" ] && echo; printf '[%s]\n' "$profile"; [ -z "$entry" ] || printf '%s\n' "$entry"; } >> "$tmp"
   fi
   chmod 600 "$tmp" && mv "$tmp" "$file" || { rm -f "$tmp"; return 1; }
 )
@@ -144,13 +165,10 @@ name=$(printf '%s' "$name" | tr -d '/:' | sed -E 's/^[[:space:]]+|[[:space:]]+$/
   | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
 [ -n "$profile" ] || fail "Usá letras o números en el nombre de la empresa."
 
-# A key already saved for this company is offered first. Without a screen, an empty second line uses it.
-# The profile's settings, read and checked by the hooks' own rule (lib.sh): where the key may go
-# (backlog M13-03), and curl reading none of its settings from the environment.
-OLYMPUS_PROFILE=$profile
-# shellcheck source=template/.claude/hooks/olympus/lib.sh
-. "$src/.claude/hooks/olympus/lib.sh"
-saved=$(olympus_setting api_key) || saved=""
+# A key already saved for this company, in the Keychain or the file, is offered first. Without a
+# screen, an empty second line uses it.
+OLYMPUS_PROFILE_NAME=$profile
+saved=$(olympus_key) || saved=""
 key=""
 if [ "$gui" = 1 ] && [ "$profile" = "${profiles[$i]:-}" ] && [ -n "$saved" ]; then
   key=$saved
@@ -185,7 +203,7 @@ case "$status" in
   *) fail "No se pudo llegar a Olympus (sin internet, o el servidor no respondió). Probá de nuevo en un rato." ;;
 esac
 
-save_key || fail "No se pudo guardar la clave en ~/.olympus/credentials."
+save_key || fail "No se pudo guardar la clave en el llavero de la Mac (Keychain). Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus."
 unset key
 
 folder="$HOME/Olympus/$name"
