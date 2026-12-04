@@ -38,7 +38,8 @@ There are two ways in. Pick by where you work.
 5. Save and Connect.
 6. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
    leave the rest on "ask", since those edit.
-7. In a new chat, type `@Olympus` and your question.
+7. In a new chat, ask your question. Claude reaches for the brain on its own when the question is
+   about the company; typing `@Olympus` points it there, but it is not needed.
 
 A connector you already have for another company's brain stays as it is; add this one beside it.
 

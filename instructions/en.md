@@ -35,7 +35,8 @@ If you are not sure, start with A.
 4. Click **Save**, then **Connect**.
 5. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
    history) to **Allow** and leave the rest on **Ask**, since those change things in the brain.
-6. Open a new chat, type `@Olympus` and your question.
+6. Open a new chat and ask your question. Claude uses the brain on its own when it is about the
+   company; you can type `@Olympus` to point it there, but you do not have to.
 
 For another company, repeat these steps with that company's key.
 
