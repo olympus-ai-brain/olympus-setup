@@ -133,8 +133,7 @@ Which key a session uses: the profile named by `OLYMPUS_PROFILE` (the folder's
 keychain).
 
 **The key goes only to Olympus.** The hooks and the installers send it only
-to Olympus's own addresses (`https://api.olympus-ai.xyz`, `https://mcp.olympus-ai.xyz/mcp`), and
-the helper only to the exact address the folder's `.mcp.json` names. A company that runs Olympus in its own account (or a local stack)
+to Olympus's own addresses (`https://api.olympus-ai.xyz`, `https://mcp.olympus-ai.xyz/mcp`). A company that runs Olympus in its own account (or a local stack)
 puts its addresses in the profile whose key they are for; never in a variable, since a
 project's `.claude/settings.json` can set those:
 
