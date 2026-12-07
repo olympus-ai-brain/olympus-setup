@@ -6,7 +6,7 @@ Todo lo que sea de la empresa (clientes, productos, precios, procesos, personas,
 
 1. Al empezar una tarea, mirá qué skills ve tu rol: el hook de inicio pegó la lista; si no está, pedila con `list_items` (las de kind `skill`). Si una cubre la tarea, leela con `read_item` y seguila antes de hacer nada. Las skills no se instalan en esta carpeta: llegan por el MCP según la empresa y el rol de la clave. Si no hay ninguna, trabajá con las páginas del cerebro.
 2. Para responder sobre la empresa: `index.md` (el MCP lo pega al conectarse) dice qué carpeta tiene qué; `read_item` abre la página; `search_brain` cuando no sabés dónde está. Seguí los `[[enlaces]]` que la pregunta necesita.
-3. Citá el path de cada página que usaste, tal como aparece (`clientes/agro-sur.md`).
+3. Citá el path de cada página que usaste, tal como aparece (`clientes/acme.md`).
 4. Si el cerebro no lo tiene, decilo con claridad. No inventes ni rellenes el hueco.
 
 ## Feedback y cambios

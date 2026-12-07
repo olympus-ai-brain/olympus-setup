@@ -1,4 +1,4 @@
-# shellcheck over the scripts and every test in tests/, on every pull request (M6-02).
+# shellcheck over the scripts and every test in tests/, on every pull request.
 name: check
 
 on:

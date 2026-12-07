@@ -1,5 +1,5 @@
 #!/bin/bash
-# The key goes only to Olympus (backlog M5-03). Runs the hooks and the MCP headers helper under a
+# The key goes only to Olympus. Runs the hooks and the MCP headers helper under a
 # throwaway HOME, with a fake curl that records where the key would go; nothing reaches the network.
 # The key is in the file, as on Linux; the keychain is tests/key-in-keychain.sh.
 set -uo pipefail
