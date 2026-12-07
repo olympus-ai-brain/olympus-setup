@@ -76,7 +76,6 @@ expect "the folder is pinned to the profile" "$(jq -r .env.OLYMPUS_PROFILE "$tmp
 expect "hooks: the Keychain's key, to the profile's address" "$(sent_to OSTYPE=darwin OLYMPUS_PROFILE=acme)" https://olympus.client.example/v1/me
 expect "hooks: a key not moved yet is still read from the file" "$(sent_to OSTYPE=darwin OLYMPUS_PROFILE=other)" https://api.olympus-ai.xyz/v1/me
 expect "hooks: no key anywhere sends nothing" "$(sent_to OSTYPE=darwin OLYMPUS_PROFILE=nobody)" nowhere
-expect "helper: the Keychain's key" "$(run OSTYPE=darwin OLYMPUS_PROFILE=acme CLAUDE_CODE_MCP_SERVER_URL=https://mcp.olympus-ai.xyz/mcp bash "$hooks/mcp-headers.sh" | jq -r .Authorization)" "Bearer olk_new"
 
 : > "$tmp/log"
 printf '{"hook_event_name":"PostToolUse","tool_name":"mcp__olympus__read_item","session_id":"s","tool_input":{"path":"a"}}' \

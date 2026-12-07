@@ -10,7 +10,7 @@
 OLYMPUS_CREDENTIALS_FILE="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 OLYMPUS_PROFILE_NAME="${OLYMPUS_PROFILE:-default}"
 OLYMPUS_DEFAULT_API_URL="https://api.olympus-ai.xyz"
-# shellcheck disable=SC2034 # read by mcp-headers.sh
+# shellcheck disable=SC2034 # read by the installer
 OLYMPUS_DEFAULT_MCP_URL="https://mcp.olympus-ai.xyz/mcp"
 
 # The key goes only to Olympus: its own addresses, or the ones saved in the

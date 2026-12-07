@@ -36,14 +36,13 @@ There are two ways in. Pick by where you work.
 
 ### 1. The Claude app: a connector
 
-1. Customize > Connectors > Add > Custom connector.
-2. Name: `Olympus`. URL: `https://mcp.olympus-ai.xyz/mcp`.
-3. Authentication: "No sign-in".
-4. Add a header: name `Authorization`, value `Bearer ` followed by your key.
-5. Save and Connect.
-6. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
+1. Customize > Connectors > Add > Custom connector. On a Team or Enterprise plan an owner adds it
+   once in Organization settings > Connectors, and each person only clicks Connect.
+2. Name: `Olympus`. URL: `https://mcp.olympus-ai.xyz/mcp`. No key, no header.
+3. Connect: Olympus's page opens; sign in with your work email, pick the company, click Permitir.
+4. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
    leave the rest on "ask", since those edit.
-7. In a new chat, ask your question. Claude reaches for the brain on its own when the question is
+5. In a new chat, ask your question. Claude reaches for the brain on its own when the question is
    about the company; typing `@Olympus` points it there, but it is not needed.
 
 A connector you already have for another company's brain stays as it is; add this one beside it.
@@ -69,7 +68,7 @@ are listed first: picking one asks for nothing else (on Windows, leave the key e
 | Needs | macOS 15 or newer (it includes `jq`) | Git for Windows and `jq`; the installer offers to install both with `winget` |
 | Blocked the first time? | Not signed: System Settings > Privacy & Security > "Open Anyway" | Not signed: SmartScreen, "More info" > "Run anyway" |
 
-On Windows, Claude Code runs hooks and the MCP headers helper with Git Bash, so the folder uses the
+On Windows, Claude Code runs hooks with Git Bash, so the folder uses the
 same bash scripts as on a Mac, the profile goes to the same `%USERPROFILE%\.olympus\credentials`,
 and the key to Windows's Credential Manager.
 The Windows installer has not been tried on a Windows machine yet.
@@ -112,12 +111,19 @@ password sync is on for your Microsoft account. A locked keychain (a session ove
 the hooks send nothing.
 
 Why not `~/.zshrc`: only the Terminal reads `~/.zshrc`. The app and VS Code start without it, so
-the key arrives empty and the brain answers "invalid credential". The MCP server (through
-`.claude/hooks/olympus/mcp-headers.sh`) and the hooks read the keychain themselves, so it works
-however Claude Code was opened, and the key stays out of the environment of every other program.
+the key arrives empty and the brain answers "invalid credential". The hooks read the keychain
+themselves, so it works however Claude Code was opened, and the key stays out of the environment of
+every other program.
 
-If no key is found, Claude Code still starts; the server shows as not connected and the
-session-start hook tells the model why.
+**The MCP server signs in; the key is the hooks'** (workspace ADR 0027 and 0012 as amended). The
+olympus server in `.mcp.json` carries no key: the first `/mcp` › `olympus` › Authenticate opens
+Olympus's sign-in page, and Claude Code keeps the `olm_` token in its own store and refreshes it.
+The hooks still send the installer's `olk_` key, because the session's start and end and its
+tool log are not calls the MCP server sees. Pick the same company at sign-in as in the installer:
+otherwise the brain answers for one company and the logs go to another.
+
+If no key is found, Claude Code still starts and the server still signs in; the hooks send nothing
+and the session-start hook tells the model why.
 
 Which key a session uses: the profile named by `OLYMPUS_PROFILE` (the folder's
 `.claude/settings.local.json`, written by the installer, wins over the shell's), else the
@@ -126,7 +132,7 @@ Which key a session uses: the profile named by `OLYMPUS_PROFILE` (the folder's
 `OLYMPUS_SHARED_CREDENTIALS_FILE` moves the credentials file (the profiles; the key stays in the
 keychain).
 
-**The key goes only to Olympus.** The hooks, the MCP headers helper and the installers send it only
+**The key goes only to Olympus.** The hooks and the installers send it only
 to Olympus's own addresses (`https://api.olympus-ai.xyz`, `https://mcp.olympus-ai.xyz/mcp`), and
 the helper only to the exact address the folder's `.mcp.json` names. A company that runs Olympus in its own account (or a local stack)
 puts its addresses in the profile whose key they are for; never in a variable, since a
@@ -193,10 +199,10 @@ Instalar Olympus (Windows).bat     double-click installer for Windows
 instructions/es.md, en.md          step-by-step setup for people who do not use the Terminal
 scripts/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
 template/                          what the installers copy into ~/Olympus/<Company>
-  .mcp.json                        the olympus MCP server, key from mcp-headers.sh
+  .mcp.json                        the olympus MCP server; it signs in with OAuth, no key
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), hooks
-  .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq) and the MCP headers helper
+  .claude/hooks/olympus/*.sh       the hooks (bash, curl, jq)
 ```
 
 At the root is only what a person opens after unzipping. The Windows installer is a `.bat` that

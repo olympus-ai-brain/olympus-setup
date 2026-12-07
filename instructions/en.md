@@ -9,8 +9,10 @@ It takes about 5 minutes and needs no programming. To learn more about Olympus, 
 
 ## Before you start
 
-- **Your Olympus key.** Your company's Olympus admin gives it to you. It starts with `olk_`.
-  It is personal: do not share it, do not send it in a chat and do not paste it into any document.
+- **Your work email**, the one your company added to Olympus. You sign in with it.
+- **For option B only, your Olympus key.** Your company's Olympus admin gives it to you. It
+  starts with `olk_`. It is personal: do not share it, do not send it in a chat and do not paste it
+  into any document.
 - **The Claude app** installed on your computer: [claude.ai/download](https://claude.ai/download).
 
 ## Where will you use Olympus?
@@ -24,22 +26,22 @@ If you are not sure, start with A.
 
 ## Option A: the Claude chat
 
-1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**.
+1. In the Claude app, go to **Customize > Connectors > Add > Custom connector**. If your company
+   is on a Team or Enterprise plan, an owner adds it once in **Organization settings > Connectors**
+   and you only click **Connect**: go on from step 3.
 2. Fill in:
    - Name: `Olympus`. If you will connect more than one company, use each one's name, for
      example `Olympus Pied Piper`.
    - URL: `https://mcp.olympus-ai.xyz/mcp`
-   - Authentication: **No sign-in**.
-3. Add a header:
-   - Name: `Authorization`
-   - Value: `Bearer ` (with a space at the end) followed directly by your key.
-4. Click **Save**, then **Connect**.
-5. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
+   - Nothing else: no key, no header.
+3. Click **Connect**. Olympus's page opens: sign in with your work email, pick the company if you
+   are in more than one, and click **Permitir** (allow).
+4. In the tool permissions, set the ones that read (Search brain, Read item, List items, Item
    history) to **Allow** and leave the rest on **Ask**, since those change things in the brain.
-6. Open a new chat and ask your question. Claude uses the brain on its own when it is about the
+5. Open a new chat and ask your question. Claude uses the brain on its own when it is about the
    company; you can type `@Olympus` to point it there, but you do not have to.
 
-For another company, repeat these steps with that company's key.
+For another company, add another connector with its name and pick that company when you sign in.
 
 ## Option B: the installer (Code tab)
 
@@ -90,6 +92,9 @@ your user folder and opens Claude.
 2. Choose the **Olympus/Pied Piper** folder (the one the installer created).
 3. The first time, Claude asks two questions: whether you trust the folder and whether you approve
    the `olympus` server. Answer yes to both.
+4. Type `/mcp`, choose `olympus` and **Authenticate**. Olympus's page opens: sign in with your work
+   email, pick the same company as in the installer and click **Permitir** (allow). Only the first
+   time; the installer's key stays so Olympus sees how you use the brain.
 
 ### 5. Try it
 
@@ -107,6 +112,7 @@ Open the installer again and enter the other company's name and key. Each one ge
 |---|---|
 | "La clave no es válida o fue revocada" (the key is invalid or revoked) | Copy it again, whole. If it still fails, ask the admin for a new one. |
 | "No se pudo llegar a Olympus" (could not reach Olympus) | Check your internet connection and try again in a while. |
+| "No tienes acceso" when you sign in | Your email is not in that company's team in Olympus, or your user is disabled. Ask the admin to add you with that email. |
 | Claude says the brain is not connected | Quit Claude completely (on a Mac, Cmd+Q) and open it again. Check that you chose the Olympus folder in the Code tab. |
 | Claude answers without citing brain pages | Check that you are in the Olympus folder and not another one. |
 | Your key leaked or you lost it | Tell the admin so they revoke it and give you a new one. Then run the installer again with the new key. |

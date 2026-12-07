@@ -5,7 +5,7 @@
 # (%USERPROFILE%\.olympus\credentials keeps the profile and its addresses, and a key still there is
 # moved), sets up the folder %USERPROFILE%\Olympus\<Company> pinned to that profile, and opens Claude.
 #
-# Claude Code runs the hooks and the MCP headers helper with Git Bash on Windows, so the folder gets
+# Claude Code runs the hooks with Git Bash on Windows, so the folder gets
 # the same bash scripts as on a Mac. This installer checks for Git for Windows and offers to
 # install it (and jq, which the usage logs need) with winget.
 #
@@ -213,7 +213,7 @@ function Save-Key([string]$File, [string]$ProfileName, [string]$Key) {
 # --- Files from a downloaded zip carry the "came from the internet" mark; clear it on ours.
 Get-ChildItem -Path $Root -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue
 
-# --- Git for Windows: Claude Code runs the hooks and the headers helper with its bash.
+# --- Git for Windows: Claude Code runs the hooks with its bash.
 $bash = Find-GitBash
 if (-not $bash) {
   if (-not (Ask-YesNo "Olympus necesita Git para Windows, que Claude Code usa para correr sus scripts.`n`n¿Lo instalo ahora? Tarda un par de minutos.")) {
