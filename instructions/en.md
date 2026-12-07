@@ -47,16 +47,24 @@ For another company, repeat these steps with that company's key.
 
 Download the zip of this repository you were given and unzip it (double-click the zip).
 
+You only open the installer for your system. The `instructions` folder holds this guide: if you
+double-click `en.md` and the Mac says no application is set to open it, that is expected; open it
+with right-click > **Open With > TextEdit**, or keep reading here.
+
 ### 2. Open it
 
-**On a Mac:** double-click **Instalar Olympus (Mac).command**.
+**On a Mac:**
 
-If a warning says the developer cannot be verified:
-1. Open **System Settings > Privacy & Security**.
-2. Scroll to the bottom and click **Open Anyway** next to "Instalar Olympus (Mac).command".
-3. Confirm with your Mac password.
-
-It needs macOS 15 or newer.
+1. Check your version in the Apple menu, top left > **About This Mac**. It needs **macOS 15 or
+   newer**. On an older one, update macOS or use **Option A**: there the installer opens, but
+   stops with "Falta jq".
+2. Double-click **Instalar Olympus (Mac).command**.
+3. The first time, the Mac blocks it with a warning that the developer cannot be verified or that
+   the file may contain malware. That is expected: the installer is not signed by Apple. Click
+   **OK** or **Done** (not **Move to Trash**), then:
+   1. Open **System Settings > Privacy & Security**.
+   2. Scroll to the bottom and click **Open Anyway** next to "Instalar Olympus (Mac).command".
+   3. Confirm with your Mac password. If it asks again, click **Open**.
 
 **On Windows:** double-click **Instalar Olympus (Windows).bat**.
 

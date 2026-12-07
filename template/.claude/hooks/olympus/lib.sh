@@ -62,11 +62,42 @@ olympus_url() {
   printf '%s' "$2"
 }
 
-# Resolved once per hook. Not exported: only this shell holds them.
-OLYMPUS_KEY=$(olympus_setting api_key 2>/dev/null) || OLYMPUS_KEY=""
+# The key of the profile, in the system's keychain: macOS's Keychain (service olympus, account the
+# profile), Windows's Credential Manager (PasswordVault, resource olympus). The installer adds the
+# macOS item trusting only /usr/bin/security, so reading it here does not prompt. The key reaches
+# this shell on a pipe, never argv; the profile reaches PowerShell in its environment, never as code.
+OLYMPUS_KEYCHAIN_SERVICE=olympus
+olympus_keychain_key() {
+  local key=""
+  case "${OSTYPE:-}" in
+    darwin*) key=$(security find-generic-password -s "$OLYMPUS_KEYCHAIN_SERVICE" -a "$OLYMPUS_PROFILE_NAME" -w 2>/dev/null) ;;
+    msys* | cygwin*)
+      key=$(OLYMPUS_VAULT_PROFILE=$OLYMPUS_PROFILE_NAME powershell.exe -NoProfile -NonInteractive -Command "\
+[void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]; \
+\$c = (New-Object Windows.Security.Credentials.PasswordVault).Retrieve('olympus', \$env:OLYMPUS_VAULT_PROFILE); \
+\$c.RetrievePassword(); [Console]::Out.Write(\$c.Password)" 2>/dev/null) ;;
+  esac
+  key=${key//[[:space:]]/}
+  [ -n "$key" ] && printf '%s' "$key"
+}
+
+# The keychain's key, else the profile's api_key in the credentials file: Linux keeps it there, and
+# a key the installer has not moved yet is still found.
+olympus_key() {
+  olympus_keychain_key || olympus_setting api_key
+}
+
+# Resolved once per hook. Not exported: only this shell holds them. The key is read when first
+# needed (olympus_load_key), so a hook that only posts in the background never waits for it.
+OLYMPUS_KEY=""
 OLYMPUS_URL=$(olympus_url api_url "$OLYMPUS_DEFAULT_API_URL")
 
+olympus_load_key() {
+  [ -n "$OLYMPUS_KEY" ] || OLYMPUS_KEY=$(olympus_key 2>/dev/null) || OLYMPUS_KEY=""
+}
+
 olympus_ready() {
+  olympus_load_key
   [ -n "$OLYMPUS_KEY" ] && [ -n "$OLYMPUS_URL" ] && command -v curl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1
 }
 
@@ -83,13 +114,15 @@ olympus_get() {
 }
 
 # POST a JSON body to a path of the API in the background: the hook returns at once and the
-# copilot never waits for the network.
+# copilot never waits for the keychain or the network.
 olympus_post() {
-  olympus_ready || return 0
   (
-    olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
-      -H @- -H 'Content-Type: application/json' \
-      --data-binary "$2" >/dev/null 2>&1 &
+    {
+      olympus_ready || exit 0
+      olympus_auth | curl -q -sS --noproxy localhost,127.0.0.1 -o /dev/null -m 5 --connect-timeout 2 -X POST "$OLYMPUS_URL$1" \
+        -H @- -H 'Content-Type: application/json' \
+        --data-binary "$2"
+    } >/dev/null 2>&1 &
   )
 }
 
