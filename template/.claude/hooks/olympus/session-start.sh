@@ -39,7 +39,7 @@ context=$(jq -nr --arg profile "$OLYMPUS_PROFILE_NAME" --argjson me "$me" --argj
   + (if (skills | length) == 0 then
       "Skills your role can see: none yet. Work from the pages of the brain and index.md.\n"
     else
-      "Skills your role can see (" + (skills | length | tostring) + "). Before acting on a task one of them covers, read it with read_item and follow it:\n"
+      "Skills your role can see (" + (skills | length | tostring) + "). Before acting on a task one of them covers, read it with read_item and follow it; a relative link in it is read with read_item from its folder:\n"
       + (skills | .[0:40] | map(line) | join("\n")) + "\n"
       + (if (skills | length) > 40 then "(more: list_items)\n" else "" end)
     end)
