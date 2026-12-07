@@ -94,7 +94,7 @@ your user folder and opens Claude.
 ### 5. Try it
 
 Ask something about the company, for example: *"Which clients do we have?"*. The answer should
-cite the brain page it comes from (something like `clientes/agro-sur.md`).
+cite the brain page it comes from (something like `clientes/acme.md`).
 
 ## If you work with more than one company
 

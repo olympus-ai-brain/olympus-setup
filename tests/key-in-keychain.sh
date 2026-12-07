@@ -1,5 +1,5 @@
 #!/bin/bash
-# The key lives in the system's keychain (backlog M5-14): the Mac installer moves it there from
+# The key lives in the system's keychain: the Mac installer moves it there from
 # ~/.olympus/credentials, and the hooks read it from there. Runs under a throwaway HOME with a fake
 # `security` that keeps items in a folder and logs its arguments, a fake powershell.exe for
 # Windows's Credential Manager, and a fake curl; no real keychain and no network.

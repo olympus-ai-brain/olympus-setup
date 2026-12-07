@@ -5,7 +5,7 @@
 # Claude Code reports the server as not connected; the session-start hook tells the model why.
 . "$(dirname "$0")/lib.sh"
 
-# The key goes only to Olympus (backlog M5-03). Claude Code says which address it is about to
+# The key goes only to Olympus. Claude Code says which address it is about to
 # call; it must be exactly the one this key is for: the profile's mcp_url, else Olympus's.
 target="${CLAUDE_CODE_MCP_SERVER_URL:-}"
 own=$(olympus_url mcp_url "$OLYMPUS_DEFAULT_MCP_URL")

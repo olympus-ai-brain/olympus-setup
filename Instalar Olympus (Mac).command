@@ -32,7 +32,7 @@ fail() {
 
 credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
 
-# The hooks' own rules (lib.sh): where the key is kept, where it may go (backlog M5-03), and curl
+# The hooks' own rules (lib.sh): where the key is kept, where it may go, and curl
 # reading none of its settings from the environment.
 # shellcheck source=template/.claude/hooks/olympus/lib.sh
 . "$src/.claude/hooks/olympus/lib.sh"

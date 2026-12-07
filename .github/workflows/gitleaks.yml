@@ -1,4 +1,4 @@
-# Fails a pull request whose commits add a secret, as fv2's (M6-02). It scans only the pull
+# Fails a pull request whose commits add a secret, as fv2's. It scans only the pull
 # request's own commits, so what the history already holds never blocks one. A false positive:
 # `gitleaks:allow` in a comment on its line.
 name: gitleaks
