@@ -10,9 +10,6 @@ It takes about 5 minutes and needs no programming. To learn more about Olympus, 
 ## Before you start
 
 - **Your work email**, the one your company added to Olympus. You sign in with it.
-- **For option B only, your Olympus key.** Your company's Olympus admin gives it to you. It
-  starts with `olk_`. It is personal: do not share it, do not send it in a chat and do not paste it
-  into any document.
 - **The Claude app** installed on your computer: [claude.ai/download](https://claude.ai/download).
 
 ## Where will you use Olympus?
@@ -71,20 +68,15 @@ with right-click > **Open With > TextEdit**, or keep reading here.
 **On Windows:** double-click **Instalar Olympus (Windows).bat**.
 
 If "Windows protected your PC" appears, click **More info**, then **Run anyway**.
-If it offers to install **Git for Windows**, accept: Claude needs it to connect to Olympus.
+If it offers to install **Git for Windows**, accept: Claude Code needs it.
 
-### 3. Fill in the two fields
+### 3. Type the company's name
 
-The installer's windows are in Spanish:
+The installer's windows are in Spanish. **Nombre de la empresa** (company name): whatever you want
+to call it, for example `Pied Piper`. It asks for no key: you sign in in the next step.
 
-- **Nombre de la empresa** (company name): whatever you want to call it, for example `Pied Piper`.
-- **Tu clave de Olympus** (your key): paste it whole. It is hidden while you type; that is normal.
-
-If you already have companies saved, the installer lists them first: pick one and it does not ask for
-the key (on Windows, leave it empty). For a new one, pick **Otra empresa…** (on Windows, type the name).
-
-The installer checks that the key works. If it does, it creates an **Olympus/Pied Piper** folder inside
-your user folder and opens Claude.
+It creates an **Olympus/Pied Piper** folder inside your user folder and opens Claude. If an earlier
+version of the installer saved a key for that company on your computer, it deletes it.
 
 ### 4. Open the folder in Claude
 
@@ -93,8 +85,8 @@ your user folder and opens Claude.
 3. The first time, Claude asks two questions: whether you trust the folder and whether you approve
    the `olympus` server. Answer yes to both.
 4. Type `/mcp`, choose `olympus` and **Authenticate**. Olympus's page opens: sign in with your work
-   email, pick the same company as in the installer and click **Permitir** (allow). Only the first
-   time; the installer's key stays so Olympus sees how you use the brain.
+   email, pick the company if you are in more than one and click **Permitir** (allow). Only the
+   first time: Claude keeps you signed in.
 
 ### 5. Try it
 
@@ -103,18 +95,16 @@ cite the brain page it comes from (something like `clientes/acme.md`).
 
 ## If you work with more than one company
 
-Open the installer again and enter the other company's name and key. Each one gets its own folder
+Open the installer again and enter the other company's name. Each one gets its own folder
 (`Olympus/Pied Piper`, `Olympus/Other`). In Claude, the folder you choose decides which brain you talk to.
 
 ## If something does not work
 
 | What happens | What to do |
 |---|---|
-| "La clave no es válida o fue revocada" (the key is invalid or revoked) | Copy it again, whole. If it still fails, ask the admin for a new one. |
-| "No se pudo llegar a Olympus" (could not reach Olympus) | Check your internet connection and try again in a while. |
+| "1 MCP server needs authentication", or "MCP server 'olympus' not connected" under your question | You are not signed in yet: type `/mcp`, choose `olympus` and **Authenticate**. |
 | "No tienes acceso" when you sign in | Your email is not in that company's team in Olympus, or your user is disabled. Ask the admin to add you with that email. |
 | Claude says the brain is not connected | Quit Claude completely (on a Mac, Cmd+Q) and open it again. Check that you chose the Olympus folder in the Code tab. |
 | Claude answers without citing brain pages | Check that you are in the Olympus folder and not another one. |
-| Your key leaked or you lost it | Tell the admin so they revoke it and give you a new one. Then run the installer again with the new key. |
 
 If none of this solves it, tell whoever gave you Olympus.
