@@ -51,7 +51,7 @@ expect "installer: the company's name is all it asks, and it sends nothing" "$(i
 expect "the company's key left the Keychain; another company's waits for its install" "$(ls "$tmp/keychain")" olympus.other
 expect "the file keeps the profile and its address, not the key" "$(cat "$creds")" \
   "$(printf '[acme]\napi_url = https://olympus.client.example\n\n[other]\napi_key = olk_other\n\n[local]\nmcp_url = http://localhost:3100/mcp\n\n[badmcp]\nmcp_url = http://mcp.client.example/mcp')"
-expect "the file stays the person's alone" "$(stat -f %Lp "$creds" 2>/dev/null || stat -c %a "$creds")" 600
+expect "the file stays the person's alone" "$(stat -c %a "$creds" 2>/dev/null || stat -f %Lp "$creds")" 600
 expect "the key was never an argument of security" "$(grep -c olk_ "$tmp/argv")" 0
 expect "a former install's hooks are gone" "$([ -e "$acme/.claude/hooks" ] && echo there || echo gone)" gone
 expect "settings.local.json loses the profile and keeps the person's own" "$(jq -c . "$acme/.claude/settings.local.json")" '{"model":"opus"}'
