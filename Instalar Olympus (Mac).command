@@ -2,10 +2,9 @@
 # Double-click installer for people who do not use the Terminal (macOS).
 #
 # Asks for the company name in a macOS dialog, sets up the folder ~/Olympus/<Company> and opens
-# Claude. It asks for no key: Claude Code signs in to the MCP server the first time (workspace ADR
-# 0027), and no key of Olympus stays on the machine; one a former install saved for this company
-# (in the Keychain, or as api_key in ~/.olympus/credentials) is deleted. Same job as
-# scripts/instalar-olympus.ps1 on Windows.
+# Claude. It asks for no key: Claude Code signs in to the MCP server the first time, and no key of
+# Olympus stays on the machine; one a former install saved for this company (in the Keychain, or as
+# api_key in ~/.olympus/credentials) is deleted. Same job as scripts/instalar-olympus.ps1 on Windows.
 #
 # Without a screen (stdin is not a terminal), it reads the company name from stdin instead. That is
 # how it is tested.
@@ -67,13 +66,16 @@ mcp_address() {
   esac
 }
 
-# A key a former install saved for this profile: the Keychain's item (service olympus, account the
-# profile; deleting it prints nothing) and an api_key line in the credentials file, every other
-# line kept. Windows's Credential Manager is the PowerShell installer's.
+# A key a former install saved for profile $1: the Keychain's item (service olympus, account the
+# profile; deleting it prints nothing, and 44 is "there is none") and an api_key line in the
+# credentials file, every other line kept. Windows's Credential Manager is the PowerShell installer's.
 forget_key() (
-  local file="$credentials" tmp line t section="" found=0
+  local file="$credentials" tmp line t section="" found=0 status
   case "${OSTYPE:-}" in
-    darwin*) security delete-generic-password -s olympus -a "$profile" >/dev/null 2>&1 ;;
+    darwin*)
+      security delete-generic-password -s olympus -a "$1" >/dev/null 2>&1
+      status=$?
+      [ "$status" = 0 ] || [ "$status" = 44 ] || return 1 ;;
   esac
   [ -f "$file" ] || return 0
   umask 077
@@ -82,7 +84,7 @@ forget_key() (
     t=${line//[[:space:]]/}
     case "$t" in
       '['*']') section=${t#\[}; section=${section%\]} ;;
-      api_key=*) [ "$section" = "$profile" ] && { found=1; continue; } ;;
+      api_key=*) [ "$section" = "$1" ] && { found=1; continue; } ;;
     esac
     printf '%s\n' "$line"
   done < "$file" > "$tmp" || { rm -f "$tmp"; return 1; }
@@ -95,16 +97,18 @@ forget_key() (
 
 # The folder: a copy of template/. It is the installer's own folder, so its Olympus files are
 # replaced on every run: a former install's hooks and the profile it pinned in settings.local.json
-# go, and settings.local.json keeps what else it had.
+# go, and settings.local.json keeps what else it had (one jq cannot read is left as it is).
+# X-Olympus-Profile tells the folders apart: Claude Code keeps one sign-in per server setup, so
+# without it a second company's folder would answer with the first one's sign-in.
 setup_folder() {
   local local_file="$folder/.claude/settings.local.json" out
   mkdir -p "$folder/.claude" || return 1
   rm -rf "$folder/.claude/hooks/olympus" && { rmdir "$folder/.claude/hooks" 2>/dev/null || true; } || return 1
   cp "$src/.claude/settings.json" "$folder/.claude/" || return 1
-  jq --arg u "$mcp" '.mcpServers.olympus.url = $u' "$src/.mcp.json" > "$folder/.mcp.json" || return 1
+  jq --arg u "$mcp" --arg p "$profile" '.mcpServers.olympus.url = $u | .mcpServers.olympus.headers["X-Olympus-Profile"] = $p' \
+    "$src/.mcp.json" > "$folder/.mcp.json" || return 1
   { echo '<!-- olympus-setup start -->'; cat "$src/CLAUDE.md"; echo '<!-- olympus-setup end -->'; } > "$folder/CLAUDE.md" || return 1
-  if [ -f "$local_file" ]; then
-    out=$(jq 'del(.env.OLYMPUS_PROFILE) | if .env == {} then del(.env) else . end' "$local_file") || return 1
+  if [ -f "$local_file" ] && out=$(jq 'del(.env.OLYMPUS_PROFILE) | if .env == {} then del(.env) else . end' "$local_file" 2>/dev/null); then
     printf '%s\n' "$out" > "$local_file"
   fi
 }
@@ -128,9 +132,13 @@ profile=$(printf '%s' "$name" | iconv -f UTF-8 -t ASCII//TRANSLIT 2>/dev/null | 
 mcp=$(mcp_address)
 [ -n "$mcp" ] || fail "La dirección mcp_url de tu perfil no es https: corregila en $credentials o borrala."
 
-forget_key || fail "No se pudo borrar la clave vieja de $credentials. Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus."
-
 folder="$HOME/Olympus/$name"
+# A former install of this folder may have pinned another profile (a name typed another way, or
+# [default]): its key goes too.
+pinned=$(jq -r '.env.OLYMPUS_PROFILE // empty' "$folder/.claude/settings.local.json" 2>/dev/null) || pinned=""
+for p in "$profile" ${pinned:+"$pinned"}; do
+  forget_key "$p" || fail "No se pudo borrar la clave vieja de Olympus de esta computadora (¿el llavero está bloqueado?). Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus."
+done
 setup_folder || fail "No se pudo preparar la carpeta $folder."
 
 if [ "$gui" = 1 ]; then

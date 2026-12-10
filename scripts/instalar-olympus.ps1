@@ -2,9 +2,9 @@
 #
 # Same job as "Instalar Olympus (Mac).command" on a Mac: asks for the company name, sets up the folder
 # %USERPROFILE%\Olympus\<Company> and opens Claude. It asks for no key: Claude Code signs in to the
-# MCP server the first time (workspace ADR 0027), and no key of Olympus stays on the machine; one a
-# former install saved for this company (in Credential Manager, or as api_key in
-# %USERPROFILE%\.olympus\credentials) is deleted. It checks for Git for Windows, which Claude Code
+# MCP server the first time, and no key of Olympus stays on the machine; one a former install saved
+# for this company (in Credential Manager, or as api_key in %USERPROFILE%\.olympus\credentials) is
+# deleted. It checks for Git for Windows, which Claude Code
 # uses to run its commands, and offers to install it with winget.
 #
 # -NoGui reads the company name from stdin instead of showing a dialog.
@@ -15,7 +15,6 @@ param([switch]$NoGui)
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Src = Join-Path $Root 'template'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 
 if (-not $NoGui) {
@@ -25,7 +24,7 @@ if (-not $NoGui) {
 }
 
 function Say([string]$Text, [string]$Icon = 'Information') {
-  # Write-Host: shown even when the caller captures the output ($Api = Address ...).
+  # Write-Host: shown even when the caller captures the output ($Mcp = Address ...).
   if ($NoGui) { Write-Host $Text; return }
   [void][System.Windows.Forms.MessageBox]::Show($Text, 'Olympus', 'OK', $Icon)
 }
@@ -116,12 +115,14 @@ function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$De
 
 # A key a former install saved for this profile: Credential Manager's (PasswordVault, resource
 # olympus, user the profile) and an api_key line in the credentials file, every other line kept.
+# Only "there is none" is not a failure; the file is rewritten through a copy, so a cut leaves it whole.
 function Forget-Key([string]$File, [string]$ProfileName) {
-  try {
-    [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
-    $v = New-Object Windows.Security.Credentials.PasswordVault
-    $v.Remove($v.Retrieve('olympus', $ProfileName))
-  } catch { }
+  [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
+  $v = New-Object Windows.Security.Credentials.PasswordVault
+  $saved = $null
+  try { $saved = $v.Retrieve('olympus', $ProfileName) }
+  catch { if ($_.Exception.HResult -ne -2147023728) { throw } }  # 0x80070490: element not found
+  if ($saved) { $v.Remove($saved) }
   if (-not (Test-Path $File)) { return }
   $out = New-Object System.Collections.Generic.List[string]
   $section = ''
@@ -132,7 +133,20 @@ function Forget-Key([string]$File, [string]$ProfileName) {
     elseif ($t -clike 'api_key=*' -and $section -ceq $ProfileName) { $found = $true; continue }
     $out.Add($line)
   }
-  if ($found) { [IO.File]::WriteAllText($File, (($out -join "`n") + "`n"), $Utf8) }
+  if ($found) {
+    $tmp = "$File.tmp"
+    [IO.File]::WriteAllText($tmp, (($out -join "`n") + "`n"), $Utf8)
+    [IO.File]::Replace($tmp, $File, $null)
+  }
+}
+
+# The profile a former install pinned in the folder's settings.local.json, or ''.
+function Pinned-Profile([string]$LocalFile) {
+  try {
+    $local = Get-Content -Raw $LocalFile -ErrorAction Stop | ConvertFrom-Json
+    if ($local.env.OLYMPUS_PROFILE) { return [string]$local.env.OLYMPUS_PROFILE }
+  } catch { }
+  return ''
 }
 
 # --- Files from a downloaded zip carry the "came from the internet" mark; clear it on ours.
@@ -170,12 +184,19 @@ if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa
 
 $Mcp = Address $credentials $profileName 'mcp_url' 'https://mcp.olympus-ai.xyz/mcp'
 
-try { Forget-Key $credentials $profileName } catch { Fail "No se pudo borrar la clave vieja de $credentials. Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus." }
+# A former install of this folder may have pinned another profile (a name typed another way, or
+# default): its key goes too.
+$folder = Join-Path $env:USERPROFILE "Olympus\$name"
+$pinned = Pinned-Profile (Join-Path $folder '.claude\settings.local.json')
+foreach ($p in @($profileName, $pinned) | Where-Object { $_ } | Select-Object -Unique) {
+  try { Forget-Key $credentials $p } catch { Fail "No se pudo borrar la clave vieja de Olympus de esta computadora. Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus." }
+}
 
 # --- The folder: a copy of template\. It is the installer's own folder, so its Olympus files are
 # replaced on every run: a former install's hooks and the profile it pinned in settings.local.json
-# go, and settings.local.json keeps what else it had.
-$folder = Join-Path $env:USERPROFILE "Olympus\$name"
+# go, and settings.local.json keeps what else it had (one that is not JSON is left as it is).
+# X-Olympus-Profile tells the folders apart: Claude Code keeps one sign-in per server setup, so
+# without it a second company's folder would answer with the first one's sign-in.
 try {
   $claude = Join-Path $folder '.claude'
   $hooks = Join-Path $claude 'hooks\olympus'
@@ -187,13 +208,15 @@ try {
   # The address as a JSON value, not text pasted in: ConvertFrom-Json and back escape it.
   $mcpJson = Get-Content -Raw (Join-Path $Src '.mcp.json') | ConvertFrom-Json
   $mcpJson.mcpServers.olympus.url = $Mcp
+  $mcpJson.mcpServers.olympus.headers | Add-Member -NotePropertyName 'X-Olympus-Profile' -NotePropertyValue $profileName -Force
   [IO.File]::WriteAllText((Join-Path $folder '.mcp.json'), ($mcpJson | ConvertTo-Json -Depth 5), $Utf8)
   $md = "<!-- olympus-setup start -->`n" + [IO.File]::ReadAllText((Join-Path $Src 'CLAUDE.md')).TrimEnd() + "`n<!-- olympus-setup end -->`n"
   [IO.File]::WriteAllText((Join-Path $folder 'CLAUDE.md'), $md, $Utf8)
 
   $localFile = Join-Path $claude 'settings.local.json'
-  if (Test-Path $localFile) {
-    $local = Get-Content -Raw $localFile | ConvertFrom-Json
+  $local = $null
+  if (Test-Path $localFile) { try { $local = Get-Content -Raw $localFile | ConvertFrom-Json } catch { } }
+  if ($local) {
     if ($local.PSObject.Properties['env'] -and $local.env.PSObject.Properties['OLYMPUS_PROFILE']) {
       $local.env.PSObject.Properties.Remove('OLYMPUS_PROFILE')
       if (-not $local.env.PSObject.Properties.Name) { $local.PSObject.Properties.Remove('env') }

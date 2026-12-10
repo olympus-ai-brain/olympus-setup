@@ -74,13 +74,18 @@ dialog: `printf 'Pied Piper\n' | ./"Instalar Olympus (Mac).command"`.
 
 ### No key on your computer
 
-Claude Code signs in to the MCP server (workspace ADR 0027 and 0012 as amended by M7-06): the
-olympus server in `.mcp.json` carries no key, the first `/mcp` › `olympus` › Authenticate opens
+Claude Code signs in to the MCP server: the olympus server in `.mcp.json` carries no key, the first `/mcp` › `olympus` › Authenticate opens
 Olympus's sign-in page, and Claude Code keeps its token in its own store and refreshes it. A key
 with full access to a person's brain is what a sign-in takes away, so the installer saves none,
 and running it again deletes the one a former install saved for that company: the Keychain's item
 (service `olympus`, account the profile) or Credential Manager's, and an `api_key` line in
-`~/.olympus/credentials`. Each company's key goes on its own install.
+`~/.olympus/credentials`, also under the profile a former install pinned in the folder. Each
+company's key goes on its own install. If the Keychain or Credential Manager will not let it go
+(locked, say), the installer stops and says so instead of finishing.
+
+`.mcp.json` also names the profile (`X-Olympus-Profile`). Claude Code keeps one sign-in per MCP
+server setup, so without it the second company's folder would answer with the first one's sign-in;
+with it, each folder asks for its own (measured with Claude Code 2.1.341).
 
 Until you sign in, Claude Code says "1 MCP server needs authentication · run /mcp" when it opens,
 and each question shows "UserPromptSubmit hook failed: MCP server 'olympus' not connected" (the

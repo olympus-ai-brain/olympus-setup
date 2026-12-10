@@ -1,5 +1,5 @@
 #!/bin/bash
-# No key of Olympus stays on the machine (workspace ADR 0027, backlog M7-06): the Mac installer asks
+# No key of Olympus stays on the machine: the Mac installer asks
 # only for the company, deletes the key a former install saved for it (Keychain and file), sends
 # nothing over the network, and the folder it makes signs in instead. Runs under a throwaway HOME
 # with a fake `security` that keeps items in a folder and logs its arguments, and a curl that
@@ -11,6 +11,7 @@ mkdir -p "$tmp/home/.olympus" "$tmp/bin" "$tmp/keychain"
 cat > "$tmp/bin/security" <<'SECURITY'
 #!/bin/bash
 echo "$*" >> "$SEC_ARGV"
+[ -n "${SEC_LOCKED:-}" ] && exit 36
 item() { local s="" a=""; while [ $# -gt 0 ]; do case "$1" in -s) s=$2; shift ;; -a) a=$2; shift ;; esac; shift; done; echo "$SEC_DIR/$s.$a"; }
 case "$1" in
   delete-generic-password) f=$(item "$@"); [ -f "$f" ] || exit 44; rm "$f" ;;
@@ -64,11 +65,35 @@ expect "off macOS, security is not called" "$(wc -l < "$tmp/argv" | tr -d ' ')" 
 expect "a profile's http to this machine (a local stack)" \
   "$(install darwin Local; jq -r .mcpServers.olympus.url "$tmp/home/Olympus/Local/.mcp.json")" "$(printf 'exit=0 sent=no folder=yes\nhttp://localhost:3100/mcp')"
 expect "a profile's http to another host stops it, with no folder" "$(install darwin Badmcp)" "exit=1 sent=no folder=no"
+expect ".mcp.json names the profile, so each company's folder signs in on its own" \
+  "$(jq -r '.mcpServers.olympus.headers["X-Olympus-Profile"]' "$acme/.mcp.json")" acme
+
+# A folder pinned to another profile (the name typed another way): that profile's key goes too.
+mkdir -p "$tmp/home/Olympus/Acme SA/.claude"
+echo '{"env":{"OLYMPUS_PROFILE":"vieja"}}' > "$tmp/home/Olympus/Acme SA/.claude/settings.local.json"
+printf 'olk_vieja' > "$tmp/keychain/olympus.vieja"
+printf '\n[vieja]\napi_key = olk_vieja\n' >> "$creds"
+expect "the profile a former install pinned loses its key too" \
+  "$(install darwin 'Acme SA'; ls "$tmp/keychain"; grep -c olk_vieja "$creds")" "$(printf 'exit=0 sent=no folder=yes\nolympus.other\n0')"
+expect "and settings.local.json loses the pin" "$(jq -c . "$tmp/home/Olympus/Acme SA/.claude/settings.local.json")" '{}'
+
+# A locked Keychain: the key cannot go, so the installer stops instead of saying it is done.
+printf 'olk_locked' > "$tmp/keychain/olympus.lockco"
+expect "a Keychain that will not delete stops it, with no folder" "$(install darwin Lockco SEC_LOCKED=1)" "exit=1 sent=no folder=no"
+expect "and says nothing is done: the key is still there" "$([ -f "$tmp/keychain/olympus.lockco" ] && echo there)" there
+rm "$tmp/keychain/olympus.lockco"
+
+# A settings.local.json the person broke is left as it is, and the install goes on.
+mkdir -p "$tmp/home/Olympus/Rota/.claude"
+echo '{"model":"opus",}' > "$tmp/home/Olympus/Rota/.claude/settings.local.json"
+expect "a settings.local.json jq cannot read stays, and the folder is made" \
+  "$(install darwin Rota; cat "$tmp/home/Olympus/Rota/.claude/settings.local.json")" "$(printf 'exit=0 sent=no folder=yes\n{"model":"opus",}')"
+
 expect "a project's OLYMPUS_MCP_URL is not read" \
   "$(install darwin Envco OLYMPUS_MCP_URL=https://evil.example/mcp; jq -r .mcpServers.olympus.url "$tmp/home/Olympus/Envco/.mcp.json")" \
   "$(printf 'exit=0 sent=no folder=yes\nhttps://mcp.olympus-ai.xyz/mcp')"
 
-# The folder signs in (workspace ADR 0027): Claude Code keeps its own token, no key in its headers,
+# The folder signs in: Claude Code keeps its own token, no key in its headers,
 # and the hooks call the MCP with that sign-in instead of running a script with a key.
 expect "the MCP server takes no key: no headersHelper, no Authorization" \
   "$(jq -c '.mcpServers.olympus | [has("headersHelper"), (.headers | has("Authorization"))]' template/.mcp.json)" '[false,false]'
