@@ -115,12 +115,13 @@ function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$De
 
 # A key a former install saved for this profile: Credential Manager's (PasswordVault, resource
 # olympus, user the profile) and an api_key line in the credentials file, every other line kept.
-# RetrieveAll, unlike Retrieve, does not throw when there is none, so any error left is a real one.
+# RetrieveAll, unlike Retrieve, is not expected to throw when there is none (inferred, not
+# documented: check on Windows), so any error left is a real one.
 # The file is rewritten through a copy, so a cut leaves it whole.
 function Forget-Key([string]$File, [string]$ProfileName) {
   [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
   $v = New-Object Windows.Security.Credentials.PasswordVault
-  $v.RetrieveAll() | Where-Object { $_.Resource -ceq 'olympus' -and $_.UserName -ceq $ProfileName } |
+  $v.RetrieveAll() | Where-Object { $_.Resource -eq 'olympus' -and $_.UserName -eq $ProfileName } |
     ForEach-Object { $v.Remove($_) }
   if (-not (Test-Path $File)) { return }
   $out = New-Object System.Collections.Generic.List[string]
