@@ -74,8 +74,8 @@ dialog: `printf 'Pied Piper\n' | ./"Instalar Olympus (Mac).command"`.
 
 ### No key on your computer
 
-Claude Code signs in to the MCP server: the olympus server in `.mcp.json` carries no key, the first `/mcp` › `olympus` › Authenticate opens
-Olympus's sign-in page, and Claude Code keeps its token in its own store and refreshes it. A key
+Claude Code signs in to the MCP server: the olympus server in `.mcp.json` carries no key, the
+first `/mcp` › `olympus` › Authenticate opens Olympus's sign-in page, and Claude Code keeps its token in its own store and refreshes it. A key
 with full access to a person's brain is what a sign-in takes away, so the installer saves none,
 and running it again deletes the one a former install saved for that company: the Keychain's item
 (service `olympus`, account the profile) or Credential Manager's, and an `api_key` line in

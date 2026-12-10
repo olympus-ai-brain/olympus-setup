@@ -115,14 +115,13 @@ function Address([string]$File, [string]$ProfileName, [string]$Name, [string]$De
 
 # A key a former install saved for this profile: Credential Manager's (PasswordVault, resource
 # olympus, user the profile) and an api_key line in the credentials file, every other line kept.
-# Only "there is none" is not a failure; the file is rewritten through a copy, so a cut leaves it whole.
+# RetrieveAll, unlike Retrieve, does not throw when there is none, so any error left is a real one.
+# The file is rewritten through a copy, so a cut leaves it whole.
 function Forget-Key([string]$File, [string]$ProfileName) {
   [void][Windows.Security.Credentials.PasswordVault, Windows.Security.Credentials, ContentType = WindowsRuntime]
   $v = New-Object Windows.Security.Credentials.PasswordVault
-  $saved = $null
-  try { $saved = $v.Retrieve('olympus', $ProfileName) }
-  catch { if ($_.Exception.HResult -ne -2147023728) { throw } }  # 0x80070490: element not found
-  if ($saved) { $v.Remove($saved) }
+  $v.RetrieveAll() | Where-Object { $_.Resource -ceq 'olympus' -and $_.UserName -ceq $ProfileName } |
+    ForEach-Object { $v.Remove($_) }
   if (-not (Test-Path $File)) { return }
   $out = New-Object System.Collections.Generic.List[string]
   $section = ''
@@ -136,7 +135,8 @@ function Forget-Key([string]$File, [string]$ProfileName) {
   if ($found) {
     $tmp = "$File.tmp"
     [IO.File]::WriteAllText($tmp, (($out -join "`n") + "`n"), $Utf8)
-    [IO.File]::Replace($tmp, $File, $null)
+    # [NullString]: PowerShell passes $null to a string parameter as '', which Replace refuses.
+    [IO.File]::Replace($tmp, $File, [NullString]::Value)
   }
 }
 

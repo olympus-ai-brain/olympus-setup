@@ -137,7 +137,7 @@ folder="$HOME/Olympus/$name"
 # [default]): its key goes too.
 pinned=$(jq -r '.env.OLYMPUS_PROFILE // empty' "$folder/.claude/settings.local.json" 2>/dev/null) || pinned=""
 for p in "$profile" ${pinned:+"$pinned"}; do
-  forget_key "$p" || fail "No se pudo borrar la clave vieja de Olympus de esta computadora (¿el llavero está bloqueado?). Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus."
+  forget_key "$p" || fail "No se pudo borrar la clave vieja de Olympus de esta computadora (del llavero o de $credentials). Volvé a abrir el instalador; si sigue, pedile ayuda a quien te pasó Olympus."
 done
 setup_folder || fail "No se pudo preparar la carpeta $folder."
 
