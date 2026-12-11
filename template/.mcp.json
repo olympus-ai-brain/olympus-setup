@@ -2,8 +2,10 @@
   "mcpServers": {
     "olympus": {
       "type": "http",
-      "url": "https://mcp.olympus-ai.xyz/mcp",
-      "headersHelper": "d=\"$PWD\"; while [ ! -f \"$d/.claude/hooks/olympus/mcp-headers.sh\" ] && [ \"$d\" != / ]; do d=$(dirname \"$d\"); done; exec bash \"$d/.claude/hooks/olympus/mcp-headers.sh\""
+      "url": "https://mcp.app.olympus-ai.xyz/mcp",
+      "headers": {
+        "X-Olympus-Assistant": "claude_code"
+      }
     }
   }
 }

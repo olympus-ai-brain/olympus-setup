@@ -9,8 +9,7 @@ Lleva unos 5 minutos y no hace falta saber programar. Para saber más de Olympus
 
 ## Antes de empezar
 
-- **Tu clave de Olympus.** Te la da el admin de Olympus de tu empresa. Empieza con `olk_`.
-  Es personal: no la compartas, no la mandes por chat y no la pegues en ningún documento.
+- **Tu email de trabajo**, el que tu empresa cargó en Olympus. Con él iniciás sesión.
 - **La app de Claude** instalada en tu computadora: [claude.ai/download](https://claude.ai/download).
 
 ## ¿Dónde vas a usar Olympus?
@@ -24,22 +23,22 @@ Si no sabés cuál, empezá por la A.
 
 ## Opción A: el chat de Claude
 
-1. En la app de Claude, andá a **Customize > Connectors > Add > Custom connector**.
+1. En la app de Claude, andá a **Customize > Connectors > Add > Custom connector**. Si tu empresa
+   usa un plan Team o Enterprise, un owner lo agrega una sola vez en **Organization settings >
+   Connectors** y vos solo tocás **Connect**: seguí desde el paso 3.
 2. Completá:
    - Nombre: `Olympus`. Si vas a conectar más de una empresa, poné el nombre de cada una, por
      ejemplo `Olympus Pied Piper`.
-   - URL: `https://mcp.olympus-ai.xyz/mcp`
-   - Autenticación: **No sign-in**.
-3. Agregá un header:
-   - Nombre: `Authorization`
-   - Valor: `Bearer ` (con un espacio al final) y, pegada a continuación, tu clave.
-4. Tocá **Save** y después **Connect**.
-5. En los permisos de las herramientas, dejá en **Allow** las que leen (Search brain, Read item,
+   - URL: `https://mcp.app.olympus-ai.xyz/mcp`
+   - Nada más: no lleva clave ni header.
+3. Tocá **Connect**. Se abre la página de Olympus: entrá con tu email de trabajo, elegí la empresa
+   si estás en más de una y tocá **Permitir**.
+4. En los permisos de las herramientas, dejá en **Allow** las que leen (Search brain, Read item,
    List items, Item history) y el resto en **Ask**, porque esas cambian cosas en el cerebro.
-6. Abrí un chat nuevo y hacé tu pregunta. Claude usa el cerebro solo cuando es sobre la empresa;
+5. Abrí un chat nuevo y hacé tu pregunta. Claude usa el cerebro solo cuando es sobre la empresa;
    si querés, escribí `@Olympus` para pedírselo, pero no hace falta.
 
-Para otra empresa, repetí estos pasos con la clave de esa empresa.
+Para otra empresa, agregá otro conector con su nombre y elegí esa empresa al iniciar sesión.
 
 ## Opción B: el instalador (pestaña Code)
 
@@ -69,18 +68,15 @@ clic derecho > **Abrir con > TextEdit**, o seguí leyendo acá.
 **En Windows:** doble clic en **Instalar Olympus (Windows).bat**.
 
 Si aparece "Windows protegió tu PC", tocá **Más información** y después **Ejecutar de todas formas**.
-Si te ofrece instalar **Git para Windows**, aceptá: Claude lo necesita para conectarse a Olympus.
+Si te ofrece instalar **Git para Windows**, aceptá: Claude Code lo necesita.
 
-### 3. Completá los dos datos
+### 3. Escribí el nombre de la empresa
 
-- **Nombre de la empresa:** como quieras llamarla, por ejemplo `Pied Piper`.
-- **Tu clave:** pegala entera. No se ve mientras la escribís; es normal.
+**Nombre de la empresa:** como quieras llamarla, por ejemplo `Pied Piper`. No te pide ninguna
+clave: iniciás sesión en el paso siguiente.
 
-Si ya tenés empresas guardadas, el instalador te las muestra primero: elegí una y no te pide la clave
-(en Windows, dejala vacía). Para una nueva, elegí **Otra empresa…** (en Windows, escribí el nombre).
-
-El instalador revisa que la clave funcione. Si está bien, crea una carpeta **Olympus/Pied Piper** dentro
-de tu usuario y abre Claude.
+Crea una carpeta **Olympus/Pied Piper** dentro de tu usuario y abre Claude. Si una versión anterior
+del instalador había guardado una clave de esa empresa en tu computadora, la borra.
 
 ### 4. Abrí la carpeta en Claude
 
@@ -88,6 +84,9 @@ de tu usuario y abre Claude.
 2. Elegí la carpeta **Olympus/Pied Piper** (la que creó el instalador).
 3. La primera vez, Claude hace dos preguntas: si confiás en la carpeta y si aprobás el servidor
    `olympus`. Respondé que sí a las dos.
+4. Escribí `/mcp`, elegí `olympus` y **Authenticate**. Se abre la página de Olympus: entrá con tu
+   email de trabajo, elegí la empresa si estás en más de una y tocá **Permitir**. Solo hace falta
+   la primera vez: Claude te mantiene la sesión.
 
 ### 5. Probalo
 
@@ -96,7 +95,7 @@ citar de qué página del cerebro sale (algo como `clientes/acme.md`).
 
 ## Si trabajás con más de una empresa
 
-Abrí el instalador otra vez y completá el nombre y la clave de la otra empresa. Cada una queda en
+Abrí el instalador otra vez y escribí el nombre de la otra empresa. Cada una queda en
 su carpeta (`Olympus/Pied Piper`, `Olympus/Otra`). En Claude, la carpeta que elegís decide con qué
 cerebro hablás.
 
@@ -104,10 +103,9 @@ cerebro hablás.
 
 | Pasa esto | Hacé esto |
 |---|---|
-| "La clave no es válida o fue revocada" | Copiala de nuevo, entera. Si sigue, pedile una nueva al admin. |
-| "No se pudo llegar a Olympus" | Revisá tu conexión a internet y probá de nuevo en un rato. |
+| "1 MCP server needs authentication", o "MCP server 'olympus' not connected" abajo de tu pregunta | Todavía no iniciaste sesión: escribí `/mcp`, elegí `olympus` y **Authenticate**. |
 | Claude dice que el cerebro no está conectado | Cerrá Claude del todo (en Mac, Cmd+Q) y abrilo de nuevo. Revisá que elegiste la carpeta de Olympus en la pestaña Code. |
+| "No tienes acceso" al iniciar sesión | Tu email no está en el equipo de esa empresa en Olympus, o tu usuario está deshabilitado. Pedile al admin que te agregue con ese email. |
 | Claude responde sin citar páginas del cerebro | Revisá que estás en la carpeta de Olympus y no en otra. |
-| Tu clave se filtró o la perdiste | Avisale al admin para que la revoque y te dé una nueva. Después abrí el instalador otra vez con la nueva. |
 
 Si nada de esto lo resuelve, avisale a quien te pasó Olympus.
