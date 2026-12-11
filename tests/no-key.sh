@@ -57,7 +57,7 @@ expect "the key was never an argument of security" "$(grep -c olk_ "$tmp/argv")"
 expect "a former install's hooks are gone" "$([ -e "$acme/.claude/hooks" ] && echo there || echo gone)" gone
 expect "settings.local.json loses the profile and keeps the person's own" "$(jq -c . "$acme/.claude/settings.local.json")" '{"model":"opus"}'
 expect "no olk_ in the folder" "$(grep -rl olk_ "$acme" | wc -l | tr -d ' ')" 0
-expect ".mcp.json: Olympus's MCP" "$(jq -r .mcpServers.olympus.url "$acme/.mcp.json")" https://mcp.olympus-ai.xyz/mcp
+expect ".mcp.json: Olympus's MCP" "$(jq -r .mcpServers.olympus.url "$acme/.mcp.json")" https://mcp.app.olympus-ai.xyz/mcp
 expect "installer again: nothing left to delete is not a failure" "$(install darwin Acme)" "exit=0 sent=no folder=yes"
 : > "$tmp/argv"
 expect "installer off macOS: the file's key goes too" "$(install linux-gnu Other; grep -c olk_ "$creds")" "$(printf 'exit=0 sent=no folder=yes\n0')"
@@ -91,7 +91,7 @@ expect "a settings.local.json jq cannot read stays, and the folder is made" \
 
 expect "a project's OLYMPUS_MCP_URL is not read" \
   "$(install darwin Envco OLYMPUS_MCP_URL=https://evil.example/mcp; jq -r .mcpServers.olympus.url "$tmp/home/Olympus/Envco/.mcp.json")" \
-  "$(printf 'exit=0 sent=no folder=yes\nhttps://mcp.olympus-ai.xyz/mcp')"
+  "$(printf 'exit=0 sent=no folder=yes\nhttps://mcp.app.olympus-ai.xyz/mcp')"
 
 # The folder signs in: Claude Code keeps its own token, no key in its headers,
 # and the hooks call the MCP with that sign-in instead of running a script with a key.

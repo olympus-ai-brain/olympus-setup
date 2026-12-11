@@ -29,7 +29,7 @@ If you are not sure, start with A.
 2. Fill in:
    - Name: `Olympus`. If you will connect more than one company, use each one's name, for
      example `Olympus Pied Piper`.
-   - URL: `https://mcp.olympus-ai.xyz/mcp`
+   - URL: `https://mcp.app.olympus-ai.xyz/mcp`
    - Nothing else: no key, no header.
 3. Click **Connect**. Olympus's page opens: sign in with your work email, pick the company if you
    are in more than one, and click **Permitir** (allow).

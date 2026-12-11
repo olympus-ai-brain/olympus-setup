@@ -33,7 +33,7 @@ fail() {
 # ~/.olympus/credentials holds a company's own MCP address when it runs Olympus in its own account
 # or on this machine (mcp_url under the company's profile), the way the AWS CLI keeps its settings.
 credentials="${OLYMPUS_SHARED_CREDENTIALS_FILE:-$HOME/.olympus/credentials}"
-default_mcp="https://mcp.olympus-ai.xyz/mcp"
+default_mcp="https://mcp.app.olympus-ai.xyz/mcp"
 
 # Reads one setting of the profile: name = value under [$profile]. Never from the environment, which
 # a project's .claude/settings.json can set.

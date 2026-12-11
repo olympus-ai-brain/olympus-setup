@@ -11,7 +11,7 @@ version has the Claude Code one: the installers copy `template/` into a folder p
 
 It does three things:
 
-1. Connects Claude Code to the brain's MCP server (`https://mcp.olympus-ai.xyz/mcp`): you sign in
+1. Connects Claude Code to the brain's MCP server (`https://mcp.app.olympus-ai.xyz/mcp`): you sign in
    with your work email the first time, and no key is saved on your computer (the Claude app
    connects with a connector instead, see "Connect").
 2. Tells Claude Code how to use it (`CLAUDE.md`): company questions go to the brain first, pages are
@@ -37,7 +37,7 @@ in. Pick by where you work.
 
 1. Customize > Connectors > Add > Custom connector. On a Team or Enterprise plan an owner adds it
    once in Organization settings > Connectors, and each person only clicks Connect.
-2. Name: `Olympus`. URL: `https://mcp.olympus-ai.xyz/mcp`. No key, no header.
+2. Name: `Olympus`. URL: `https://mcp.app.olympus-ai.xyz/mcp`. No key, no header.
 3. Connect: Olympus's page opens; sign in with your work email, pick the company, click Permitir.
 4. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
    leave the rest on "ask", since those edit.
