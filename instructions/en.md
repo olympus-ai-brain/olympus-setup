@@ -75,8 +75,7 @@ If it offers to install **Git for Windows**, accept: Claude Code needs it.
 The installer's windows are in Spanish. **Nombre de la empresa** (company name): whatever you want
 to call it, for example `Pied Piper`. It asks for no key: you sign in in the next step.
 
-It creates an **Olympus/Pied Piper** folder inside your user folder and opens Claude. If an earlier
-version of the installer saved a key for that company on your computer, it deletes it.
+It creates an **Olympus/Pied Piper** folder inside your user folder and opens Claude.
 
 ### 4. Open the folder in Claude
 

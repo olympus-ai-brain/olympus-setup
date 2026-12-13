@@ -75,8 +75,7 @@ Si te ofrece instalar **Git para Windows**, aceptá: Claude Code lo necesita.
 **Nombre de la empresa:** como quieras llamarla, por ejemplo `Pied Piper`. No te pide ninguna
 clave: iniciás sesión en el paso siguiente.
 
-Crea una carpeta **Olympus/Pied Piper** dentro de tu usuario y abre Claude. Si una versión anterior
-del instalador había guardado una clave de esa empresa en tu computadora, la borra.
+Crea una carpeta **Olympus/Pied Piper** dentro de tu usuario y abre Claude.
 
 ### 4. Abrí la carpeta en Claude
 
