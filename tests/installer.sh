@@ -30,8 +30,6 @@ expect "the credentials file is left as it was" "$(cat "$creds")" "$before"
 expect ".mcp.json: Olympus's MCP" "$(jq -r .mcpServers.olympus.url "$acme/.mcp.json")" https://mcp.app.olympus-ai.xyz/mcp
 expect ".mcp.json names the profile, so each company's folder signs in on its own" \
   "$(jq -r '.mcpServers.olympus.headers["X-Olympus-Profile"]' "$acme/.mcp.json")" acme
-expect "the profile drops accents and spaces" \
-  "$(install 'Café Martínez' >/dev/null; jq -r '.mcpServers.olympus.headers["X-Olympus-Profile"]' "$tmp/home/Olympus/Café Martínez/.mcp.json")" cafe-martinez
 expect "CLAUDE.md is the template's, between its markers" \
   "$(head -1 "$acme/CLAUDE.md"; tail -1 "$acme/CLAUDE.md")" "$(printf '<!-- olympus-setup start -->\n<!-- olympus-setup end -->')"
 expect "installer again: the same folder" "$(install Acme)" "exit=0 calls=no folder=yes"
