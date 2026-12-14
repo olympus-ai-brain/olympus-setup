@@ -9,7 +9,9 @@ Lleva unos 5 minutos y no hace falta saber programar. Para saber más de Olympus
 
 ## Antes de empezar
 
-- **Tu email de trabajo**, el que tu empresa cargó en Olympus. Con él iniciás sesión.
+- **Tu email de trabajo**, con el dominio de tu empresa (`vos@tuempresa.com`). Con él iniciás
+  sesión. La primera vez quedás adentro sin áreas y ves solo lo que es de toda la empresa; tu admin
+  te da tu área para que veas lo tuyo.
 - **La app de Claude** instalada en tu computadora: [claude.ai/download](https://claude.ai/download).
 
 ## ¿Dónde vas a usar Olympus?
@@ -104,7 +106,8 @@ cerebro hablás.
 |---|---|
 | "1 MCP server needs authentication", o "MCP server 'olympus' not connected" abajo de tu pregunta | Todavía no iniciaste sesión: escribí `/mcp`, elegí `olympus` y **Authenticate**. |
 | Claude dice que el cerebro no está conectado | Cerrá Claude del todo (en Mac, Cmd+Q) y abrilo de nuevo. Revisá que elegiste la carpeta de Olympus en la pestaña Code. |
-| "No tienes acceso" al iniciar sesión | Tu email no está en el equipo de esa empresa en Olympus, o tu usuario está deshabilitado. Pedile al admin que te agregue con ese email. |
+| "No tienes acceso" al iniciar sesión | Tu empresa no acepta ese email (otro dominio, como un Gmail), o tu usuario está deshabilitado. Entrá con tu email de trabajo o avisale a tu admin. |
+| Entrás, pero el cerebro no tiene nada de tu área | Todavía no tenés área. Pedile a tu admin que te dé tu rol en ella. |
 | Claude responde sin citar páginas del cerebro | Revisá que estás en la carpeta de Olympus y no en otra. |
 
 Si nada de esto lo resuelve, avisale a quien te pasó Olympus.

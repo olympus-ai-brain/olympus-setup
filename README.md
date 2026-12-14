@@ -28,6 +28,27 @@ shaped to the company and role you signed in with. A copilot is connected or it 
 You sign in with your work email, the one your company gave Olympus; no key. There are two ways
 in. Pick by where you work.
 
+### Who gets in, and what they see
+
+What lets a person in is the **domain** of their email, not a list of people. The Olympus team
+loads each company's domains (`empresa.com`); an email outside them (a Gmail) gets in only as an
+exception, one by one. WorkOS, the sign-in page, only checks who the person is and that the email
+is verified: nobody is added to anything in WorkOS.
+
+1. In their copilot (Grokbot, Claude…) the person adds the Olympus connector, and a browser opens.
+2. They sign in with their work email (`juan@empresa.com`).
+3. Olympus's page asks "¿Conectar Grokbot con Empresa?", and they click **Permitir**.
+4. Back in the copilot, it is connected. The first time, Olympus creates the person right then, in
+   no area.
+5. In no area, they see only what belongs to the whole company. Nobody is notified that they
+   joined; it stays in the company's activity log.
+6. To see an area's pages, someone gives them a role there: the company's superadmin or that
+   area's admin, from Team in the admin UI, where people who joined on their own show in no area;
+   until the admin UI is live, the Olympus team. Loading the people with their roles before they
+   sign in skips this step: they see their areas from the first time.
+
+To cut someone off, disable the person: removing the domain only stops new sign-ins.
+
 | You use | Way | What you get |
 |---|---|---|
 | The Claude app (chat, desktop or web) | 1. A connector | The brain's tools in any chat |
