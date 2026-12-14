@@ -9,7 +9,9 @@ It takes about 5 minutes and needs no programming. To learn more about Olympus, 
 
 ## Before you start
 
-- **Your work email**, the one your company added to Olympus. You sign in with it.
+- **Your work email**, with your company's domain (`you@yourcompany.com`). You sign in with it.
+  The first time you are in with no area and see only what belongs to the whole company; your
+  admin gives you your area so you see yours.
 - **The Claude app** installed on your computer: [claude.ai/download](https://claude.ai/download).
 
 ## Where will you use Olympus?
@@ -102,7 +104,8 @@ Open the installer again and enter the other company's name. Each one gets its o
 | What happens | What to do |
 |---|---|
 | "1 MCP server needs authentication", or "MCP server 'olympus' not connected" under your question | You are not signed in yet: type `/mcp`, choose `olympus` and **Authenticate**. |
-| "No tienes acceso" when you sign in | Your email is not in that company's team in Olympus, or your user is disabled. Ask the admin to add you with that email. |
+| "No tienes acceso" when you sign in | Your company does not accept that email (another domain, such as a Gmail), or your user is disabled. Sign in with your work email or tell your admin. |
+| You are in, but the brain has nothing of your area | You have no area yet. Ask your admin to give you your role in it. |
 | Claude says the brain is not connected | Quit Claude completely (on a Mac, Cmd+Q) and open it again. Check that you chose the Olympus folder in the Code tab. |
 | Claude answers without citing brain pages | Check that you are in the Olympus folder and not another one. |
 
