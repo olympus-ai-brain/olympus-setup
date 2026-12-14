@@ -53,6 +53,7 @@ To cut someone off, disable the person: removing the domain only stops new sign-
 |---|---|---|
 | The Claude app (chat, desktop or web) | 1. A connector | The brain's tools in any chat |
 | Claude Code (terminal, VS Code, or the Code tab of the app) | 2. A folder per company | The tools, plus the rules in `CLAUDE.md` (cite pages, say what is missing, send corrections) and the conversation log |
+| Grokbot | 3. A custom connector | The brain's tools in Grokbot's chats and bots |
 
 ### 1. The Claude app: a connector
 
@@ -120,6 +121,25 @@ mcp_url = https://mcp.olympus.example.com/mcp
 ```
 
 `OLYMPUS_SHARED_CREDENTIALS_FILE` moves that file.
+
+### 3. Grokbot: a custom connector
+
+1. Remove any Olympus connector you added before with a key in its headers, so the key is not
+   used in place of the sign-in.
+2. Add a custom connector with:
+   - Name: `Olympus`, or the company's name if you connect more than one.
+   - Type: **Remote HTTPS**, not Command. Command runs a program (`npx ...`) where Grokbot
+     runs, not on your computer, so no browser opens for you.
+   - Server URL: `https://mcp.app.olympus-ai.xyz/mcp`, exactly this one. Another address that
+     reaches the same server (`mcp.olympus-ai.xyz`) does not sign in: the server names
+     `mcp.app.olympus-ai.xyz` as itself, and a copilot that checks it refuses to start the
+     sign-in, so it asks for a key instead.
+   - HTTP headers and Client ID: empty. Grokbot registers itself.
+3. Add it and connect: Olympus's page opens in your browser; sign in with your work email, pick
+   the company and click **Permitir**. Back in Grokbot, the connector is connected.
+
+Atlas (`atlas/`) publishes through this connector, so the person who connects it for Atlas needs a
+role in every area that has bots.
 
 ## What the hooks send
 
