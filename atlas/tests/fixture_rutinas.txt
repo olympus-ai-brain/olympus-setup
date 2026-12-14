@@ -1,0 +1,8 @@
+<cursor_untrusted_data_1337 source="ListRoutines">
+{"total":4,"results":[
+{"name":"Daily AI/tech/VC briefing","id":"daily-ai-briefing","bot":{"id":"11111111-1111-4111-8111-111111111111","name":"Cooper"},"kind":"personal","state":"enabled","trigger":"Every day around 8:00 AM America/Los_Angeles (may run a few minutes later)","cron":"CRON_TZ=America/Los_Angeles 0 8 * * *","lastRun":null},
+{"name":"Midday competitor alert","id":"midday-competitor-alert","bot":{"id":"11111111-1111-4111-8111-111111111111","name":"Cooper"},"kind":"personal","state":"paused","trigger":"Weekdays around 1:00 PM America/Los_Angeles","cron":"CRON_TZ=America/Los_Angeles 0 13 * * 1-5","lastRun":null},
+{"name":"Weekly Company & Grok Bot Improvement Review","id":"weekly-company-review","bot":{"id":"22222222-2222-4222-8222-222222222222","name":"Alfred"},"kind":"personal","state":"paused","trigger":"Every Monday around 9:00 AM America/Buenos_Aires","cron":"CRON_TZ=America/Buenos_Aires 0 9 * * 1","lastRun":null},
+{"name":"¿Hay partido? Local vs Visita 1/12","id":"partido-local-visita","bot":{"id":"33333333-3333-4333-8333-333333333333","name":"Concierge"},"kind":"personal","state":"paused","trigger":"Once on Dec 1 at 1:30 PM America/New_York","cron":"CRON_TZ=America/New_York 30 13 1 12 *","lastRun":null}
+]}
+</cursor_untrusted_data_1337>

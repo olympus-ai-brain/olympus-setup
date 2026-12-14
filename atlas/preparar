@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""Atlas / preparar: arma las paginas de Olympus de los bots de la empresa.
+
+Uso: preparar [--rutinas <archivo>]
+No usa red ni modelo. Solo lee archivos locales y escribe estado.json.
+NUNCA lee conversaciones (search-index.db, transcripts, store.db) ni archivos de secretos.
+
+Fuentes:
+  ATLAS_DATA/agents/<id>/profile.json  -> id de carpeta = id del bot; name (clave en bots-olympus.json), description
+  ATLAS_DATA/deleted-agents.json       -> agentes a saltear
+  bots-olympus.json                    -> {"<bot>": {"area", "owner", "skills"?, "conectores"?, "rutinas"?}}
+                                          skills y conectores salen SOLO de aca (sin skills -> []; sin conectores ->
+                                          no se escribe la linea Conectores:). rutinas manuales: [{"nombre","horario"}].
+  --rutinas <archivo>                  -> resultado de ListRoutines (JSON, posiblemente envuelto en otro texto).
+                                          Si no se pasa, se usan las rutinas manuales del JSON; si un bot no tiene
+                                          ninguna de las dos, NO se publica ("sin datos de rutinas").
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import unicodedata
+from datetime import date
+from pathlib import Path
+
+ATLAS_DIR = Path(os.environ.get("ATLAS_DIR", "/home/box/atlas"))
+DATA_DIR = Path(os.environ.get("ATLAS_DATA", "/home/box/agent-data"))
+REDACT = "[SECRETO OMITIDO]"
+FIELDS = ["area", "owner", "schedule", "does", "routines", "skills", "texto"]
+MAX_LINE = 200
+MAX_NAME = 64
+MAX_NAMES = 50
+MAX_BODY = 2048
+MAX_PAGE = 4096
+GONE_PREFIX = "Este bot ya no existe desde "
+DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+
+
+# ---------- sanitizacion ----------
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_URL = re.compile(r"(?:https?|wss?|ftp)://[^\s<>\"')\]]+", re.I)
+_KV = re.compile(
+    r"(?i)\b(?:bearer|token|api[_ -]?key|apikey|secret|password|passwd|pwd|contrase\w+|clave|authorization)\b"
+    r"\s*[:=]?\s*[^\s,;]+"
+)
+_PREFIXED = re.compile(
+    r"\b(?:(?:sk|pk|gk|rk)[-_](?:live|test|proj)?[-_]?[A-Za-z0-9]{8,}|gh[pousr]_[A-Za-z0-9]{20,}"
+    r"|xox[abprs]-[\w-]+|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)"
+)
+_PHONE = re.compile(r"(?<![\w.])\+?\(?\d[\d ().-]{7,}\d(?![\w])")
+_LONG = re.compile(r"\b[A-Za-z0-9_-]{20,}\b")
+_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+
+
+def _redact_url(m):
+    u = m.group(0)
+    rest = u.split("://", 1)[1]
+    if "?" in rest or "@" in rest.split("/", 1)[0] or "#" in rest:
+        return REDACT
+    return u
+
+
+def _redact_phone(m):
+    s = m.group(0)
+    digits = sum(c.isdigit() for c in s)
+    if digits < 9 or digits > 19 or _DATE.search(s):
+        return s
+    return REDACT
+
+
+def _redact_long(m):
+    s = m.group(0)
+    has_d = any(c.isdigit() for c in s)
+    has_l = any(c.isalpha() for c in s)
+    if len(s) >= 32 and has_d and has_l:
+        return REDACT
+    if len(s) >= 20 and has_d and any(c.islower() for c in s) and any(c.isupper() for c in s):
+        return REDACT
+    if len(s) >= 32 and re.fullmatch(r"[0-9a-fA-F]+", s):
+        return REDACT
+    return s
+
+
+def sanitize(text):
+    text = _EMAIL.sub(REDACT, text)
+    text = _URL.sub(_redact_url, text)
+    text = _KV.sub(REDACT, text)
+    text = _PREFIXED.sub(REDACT, text)
+    text = _PHONE.sub(_redact_phone, text)
+    text = _LONG.sub(_redact_long, text)
+    return text
+
+
+# ---------- helpers de texto ----------
+def strip_accents(s):
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))
+
+
+def slugify(name):
+    s = strip_accents(name).lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def one_line(s):
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def cut_chars(s, n):
+    """Corta a n caracteres en limite de palabra, agregando … si hubo corte."""
+    if len(s) <= n:
+        return s
+    t = s[: n - 1]
+    if " " in t:
+        t = t[: t.rfind(" ")]
+    return t.rstrip(" ,;:.") + "…"
+
+
+def fix_name(s):
+    """Nombre de rutina/skill: lo que no vale pasa a espacio (acentos se quitan), colapsa y corta en 64."""
+    s = strip_accents(s)
+    s = re.sub(r"[^A-Za-z0-9 ._-]", " ", s)
+    s = re.sub(r" +", " ", s).strip()
+    return s[:MAX_NAME].strip()
+
+
+def fix_names(items):
+    out = {fix_name(sanitize(str(x))) for x in items}
+    out.discard("")
+    return sorted(out)[:MAX_NAMES]
+
+
+def utf8_len(s):
+    return len(s.encode("utf-8"))
+
+
+def sha(s):
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+# ---------- cron -> espanol ----------
+def _hhmm(h, m):
+    return "%d:%02d" % (int(h), int(m))
+
+
+def _dow_names(expr):
+    days = []
+    for part in expr.split(","):
+        m = re.fullmatch(r"([0-7])(?:-([0-7]))?", part)
+        if not m:
+            return None
+        a = int(m.group(1))
+        b = int(m.group(2)) if m.group(2) else a
+        if a > b:
+            return None
+        days.extend(d % 7 for d in range(a, b + 1))
+    return sorted(set(days), key=lambda d: (d - 1) % 7)
+
+
+def humanize_cron(expr, tz):
+    f = expr.split()
+    if f and f[0].startswith("CRON_TZ="):
+        tz = tz or f[0][len("CRON_TZ="):]
+        f = f[1:]
+    tz = tz if re.fullmatch(r"[A-Za-z0-9_+/-]{1,40}", tz or "") else ""
+    tzs = " " + tz if tz else ""
+    expr = " ".join(f)
+    if len(f) == 5:
+        m, h, dom, mon, dow = f
+        if re.fullmatch(r"\d+", m) and int(m) < 60:
+            t = None
+            if re.fullmatch(r"\d+", h) and int(h) < 24:
+                t = _hhmm(h, m)
+            if h == "*" and dom == "*" and mon == "*" and dow == "*":
+                return "cada hora" + ("" if int(m) == 0 else " (minuto %d)" % int(m)) + tzs
+            if t and dom == "*" and mon == "*":
+                if dow == "*":
+                    return "todos los días %s%s" % (t, tzs)
+                days = _dow_names(dow)
+                if days:
+                    if days == [1, 2, 3, 4, 5]:
+                        label = "lunes a viernes"
+                    elif len(days) == 7:
+                        label = "todos los días"
+                    else:
+                        label = ", ".join(DAYS[d] for d in days)
+                    return "%s %s%s" % (label, t, tzs)
+            if t and dow == "*" and re.fullmatch(r"\d+", dom) and 1 <= int(dom) <= 31:
+                if mon == "*":
+                    return "día %s de cada mes %s%s" % (int(dom), t, tzs)
+                if re.fullmatch(r"\d+", mon) and 1 <= int(mon) <= 12:
+                    return "una vez %d/%d %s%s" % (int(dom), int(mon), t, tzs)
+    return "cron %s%s" % (expr, tzs)
+
+
+# ---------- rutinas del servidor ----------
+def extract_json_object(text):
+    """Primer objeto JSON de nivel superior que parsea (tolera texto o fences alrededor)."""
+    dec = json.JSONDecoder()
+    i = text.find("{")
+    while i != -1:
+        try:
+            obj, _ = dec.raw_decode(text, i)
+            if isinstance(obj, dict):
+                return obj
+        except ValueError:
+            pass
+        i = text.find("{", i + 1)
+    return None
+
+
+def load_server_routines(path):
+    """-> lista de rutinas, o termina con error si el archivo no sirve o la lista esta incompleta."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        die("no puedo leer el archivo de rutinas %s: %s" % (path, e))
+    obj = extract_json_object(text)
+    if obj is None or not isinstance(obj.get("results"), list):
+        die("el archivo de rutinas no contiene un JSON con 'results'")
+    results = obj["results"]
+    if obj.get("nextCursor"):
+        die("la lista de rutinas esta incompleta (hay nextCursor); no publico datos parciales")
+    total = obj.get("total")
+    if isinstance(total, int) and total > len(results):
+        die("la lista de rutinas esta incompleta (total %d > %d resultados); no publico datos parciales" % (total, len(results)))
+    return [r for r in results if isinstance(r, dict)]
+
+
+def die(msg):
+    print("preparar: " + msg, file=sys.stderr)
+    sys.exit(2)
+
+
+def routine_schedule(r):
+    cron = r.get("cron")
+    if isinstance(cron, str) and cron.strip():
+        return humanize_cron(one_line(cron), "")
+    trig = r.get("trigger")
+    if isinstance(trig, str) and trig.strip():
+        t = one_line(sanitize(trig))
+        t = re.sub(r"\s*\(may run[^)]*\)\s*$", "", t)
+        return cut_chars(t, 80)
+    return "evento"
+
+
+def routines_for_bot(name, bot_id, server):
+    """Rutinas del servidor del bot: por bot.id, si no por bot.name. -> (nombres, schedule)."""
+    mine = []
+    for r in server:
+        b = r.get("bot") if isinstance(r.get("bot"), dict) else {}
+        if b.get("id"):
+            if bot_id and b["id"] == bot_id:
+                mine.append(r)
+        elif b.get("name") == name:
+            mine.append(r)
+    names = fix_names([r["name"] for r in mine if isinstance(r.get("name"), str)])
+    enabled = sorted(
+        (fix_name(sanitize(r["name"])) if isinstance(r.get("name"), str) else "", routine_schedule(r))
+        for r in mine if r.get("state", "enabled") == "enabled"
+    )
+    if not mine:
+        sched = "a pedido"
+    elif not enabled:
+        sched = "a pedido (rutinas pausadas)"
+    else:
+        sched = join_schedule([s for _, s in enabled])
+    return names, sched
+
+
+def join_schedule(parts):
+    s = "; ".join(parts)
+    if len(s) <= MAX_LINE:
+        return s
+    keep = []
+    for p in parts:  # corta en el ultimo horario entero que entra
+        cand = "; ".join(keep + [p]) + "; …"
+        if len(cand) > MAX_LINE:
+            break
+        keep.append(p)
+    return "; ".join(keep + ["…"]) if keep else cut_chars(parts[0], MAX_LINE)
+
+
+# ---------- lectura de bots ----------
+def load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def read_agents():
+    """-> ({nombre: {"id", "description"}}, {id: nombre}) de los bots vivos en disco."""
+    deleted = load_json(DATA_DIR / "deleted-agents.json") or {}
+    deleted_ids = set((deleted.get("agents") or {}).keys()) if isinstance(deleted, dict) else set()
+    agents, ids = {}, {}
+    root = DATA_DIR / "agents"
+    if not root.is_dir():
+        return agents, ids
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        if d.name in deleted_ids:
+            continue
+        prof = load_json(d / "profile.json")
+        if not isinstance(prof, dict) or not isinstance(prof.get("name"), str) or not prof["name"].strip():
+            continue
+        ids[d.name] = prof["name"]
+        agents.setdefault(prof["name"], {
+            "id": d.name,
+            "description": prof.get("description") if isinstance(prof.get("description"), str) else "",
+        })
+    return agents, ids
+
+
+# ---------- armado de la pagina ----------
+def sentences(text):
+    parts = re.split(r"(?<=[.!?])\s+", one_line(text))
+    return [p for p in parts if p]
+
+
+def describe(description):
+    """Primer parrafo de la descripcion del bot (sanitizado) -> (does, lineas). No copia el resto."""
+    para = re.split(r"\n\s*\n", description.strip(), maxsplit=1)[0] if description.strip() else ""
+    para = sanitize(para)
+    sents = sentences(para)
+    does = cut_chars(sents[0], MAX_LINE) if sents else ""
+    lines, total = [], 0
+    for s in sents:
+        s = cut_chars(s, 300)
+        if total + utf8_len(s) + 1 > 700:
+            break
+        lines.append(s)
+        total += utf8_len(s) + 1
+    return does, lines
+
+
+def build_body(gone_since, desc_lines, connectors):
+    """connectors None = no cargado -> sin linea Conectores; [] = cargado vacio -> 'Conectores: ninguno.'"""
+    if connectors is None:
+        conn_line = None
+    else:
+        connectors = list(connectors)
+        conn_line = "Conectores: %s." % (", ".join(connectors) if connectors else "ninguno")
+        while utf8_len(conn_line) > 400 and connectors:
+            connectors = connectors[:-1]
+            conn_line = "Conectores: %s." % ", ".join(connectors)
+    head = [GONE_PREFIX + gone_since + "."] if gone_since else []
+    budget = MAX_BODY - (utf8_len(conn_line) + 2 if conn_line else 0)
+    keep, used = [], 0
+    for ln in head + list(desc_lines):
+        add = utf8_len(ln) + (1 if keep else 0)
+        if used + add > budget:
+            break
+        keep.append(ln)
+        used += add
+    text = "\n".join(keep)
+    if conn_line is None:
+        return text + "\n" if text else ""
+    return (text + "\n\n" if text else "") + conn_line + "\n"
+
+
+def render(fields):
+    return (
+        "---\n"
+        "area: %s\nowner: %s\nschedule: %s\ndoes: %s\n"
+        "routines: [%s]\nskills: [%s]\n---\n%s"
+        % (
+            fields["area"], fields["owner"], fields["schedule"], fields["does"],
+            ", ".join(fields["routines"]), ", ".join(fields["skills"]), fields["texto"],
+        )
+    )
+
+
+_NAME_OK = re.compile(r"[A-Za-z0-9 ._-]+")
+
+
+def validate(content, path):
+    """Devuelve lista de errores; vacia si la pagina cumple todas las reglas."""
+    errs = []
+    if utf8_len(content) > MAX_PAGE:
+        errs.append("pagina > 4096 bytes")
+    m = re.fullmatch(r"---\n(.*?)\n---\n(.*)", content, re.S)
+    if not m:
+        return errs + ["sin front matter"]
+    head, body = m.groups()
+    lines = head.split("\n")
+    keys = ["area", "owner", "schedule", "does", "routines", "skills"]
+    if [ln.split(":", 1)[0] for ln in lines] != keys:
+        return errs + ["campos distintos de los seis requeridos"]
+    vals = {ln.split(":", 1)[0]: ln.split(":", 1)[1][1:] if ":" in ln else "" for ln in lines}
+    for k in keys[:4]:
+        v = vals[k]
+        if not v.strip() or v != v.strip():
+            errs.append("%s vacio o con espacios en los bordes" % k)
+        elif not (1 <= len(v) <= MAX_LINE):
+            errs.append("%s fuera de 1..200" % k)
+    pm = re.fullmatch(r"bots/([^/]+)/([a-z0-9]+(?:-[a-z0-9]+)*)\.md", path)
+    if not pm:
+        errs.append("path invalido")
+    elif pm.group(1) != vals["area"]:
+        errs.append("area distinta de la carpeta")
+    if re.search(r"[/\\]|^\.\.?$|\s", vals["area"]):
+        errs.append("area no es un nombre de carpeta valido")
+    for k in ("routines", "skills"):
+        lm = re.fullmatch(r"\[(.*)\]", vals[k])
+        if not lm:
+            errs.append("%s sin formato [a, b]" % k)
+            continue
+        names = [] if lm.group(1) == "" else lm.group(1).split(", ")
+        if len(names) > MAX_NAMES:
+            errs.append("%s > 50 nombres" % k)
+        for n in names:
+            if not n or len(n) > MAX_NAME or not _NAME_OK.fullmatch(n) or n != n.strip() or "  " in n:
+                errs.append("%s: nombre invalido %r" % (k, n))
+    if utf8_len(body) > MAX_BODY:
+        errs.append("texto > 2048 bytes")
+    if not body.endswith("\n") and body != "":
+        errs.append("el texto no termina en salto de linea")
+    return errs
+
+
+# ---------- estado ----------
+def load_state():
+    st = load_json(ATLAS_DIR / "estado.json")
+    if not isinstance(st, dict):
+        st = {}
+    st.setdefault("bots", {})
+    st.setdefault("pages", {})
+    st.setdefault("run", {})
+    return st
+
+
+def save_state(st):
+    tmp = ATLAS_DIR / "estado.json.tmp"
+    tmp.write_text(json.dumps(st, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, ATLAS_DIR / "estado.json")
+
+
+def diff_note(old, new, gone):
+    if old is None:
+        return "Alta del bot"
+    if gone:
+        return "El bot ya no existe"
+    ch = [k for k in FIELDS if old.get(k) != new.get(k)]
+    return "Cambió: " + ", ".join(ch or ["texto"])
+
+
+def today():
+    return os.environ.get("ATLAS_TODAY") or date.today().isoformat()
+
+
+def cfg_list(entry, key, errs, name):
+    """Lista de strings opcional del JSON. -> None si no esta cargada."""
+    if key not in entry:
+        return None
+    v = entry[key]
+    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+        errs.append("%s: %s no es una lista de textos" % (name, key))
+        return None
+    return v
+
+
+def manual_routines(entry, errs, name):
+    """-> (nombres, schedule) o None si no hay clave rutinas."""
+    if "rutinas" not in entry:
+        return None
+    v = entry["rutinas"]
+    if not isinstance(v, list) or not all(
+        isinstance(x, dict) and isinstance(x.get("nombre"), str) and isinstance(x.get("horario"), str) for x in v
+    ):
+        errs.append("%s: rutinas no es una lista de {nombre, horario}" % name)
+        return None
+    pairs = sorted((fix_name(sanitize(x["nombre"])), cut_chars(one_line(sanitize(x["horario"])), MAX_LINE)) for x in v)
+    return fix_names([n for n, _ in pairs]), (join_schedule([h for _, h in pairs if h]) if pairs else "a pedido")
+
+
+def faltan_text(faltan):
+    return ", ".join("%s (%s)" % (b, ", ".join(fs)) for b, fs in sorted(faltan.items())) or "ninguno"
+
+
+def nuevo_prefix(nuevos):
+    return "Bot nuevo: %s. Decime área y owner. " % ", ".join(nuevos) if nuevos else ""
+
+
+def summary_tail(run):
+    j = lambda xs: ", ".join(xs) or "ninguno"
+    t = " Sin área (%d): %s. Sin datos de rutinas (%d): %s. Faltan datos: %s." % (
+        len(run["sin_area"]), j(run["sin_area"]),
+        len(run["sin_datos_rutinas"]), j(run["sin_datos_rutinas"]),
+        faltan_text(run["faltan_datos"]),
+    )
+    if run["invalidos"]:
+        t += " Inválidas: %s." % "; ".join(run["invalidos"])
+    if run["no_encontrados"]:
+        t += " No encontrados en disco ni en estado: %s." % j(run["no_encontrados"])
+    return t
+
+
+def main(argv):
+    rutinas_path = None
+    if argv:
+        if len(argv) == 2 and argv[0] == "--rutinas":
+            rutinas_path = argv[1]
+        else:
+            die("uso: preparar [--rutinas <archivo>]")
+    ATLAS_DIR.mkdir(parents=True, exist_ok=True)
+    cfg_path = ATLAS_DIR / "bots-olympus.json"
+    if not cfg_path.exists():
+        cfg_path.write_text("{}\n", encoding="utf-8")
+    cfg = load_json(cfg_path)
+    if not isinstance(cfg, dict):
+        die("bots-olympus.json no es un JSON valido (se espera un objeto)")
+    server = load_server_routines(rutinas_path) if rutinas_path else None
+    agents, _ids = read_agents()
+    st = load_state()
+    out, unchanged, invalid, missing, sin_rutinas = [], [], [], [], []
+    faltan = {}
+    for name in sorted(cfg):
+        entry = cfg[name]
+        if not isinstance(entry, dict) or not all(isinstance(entry.get(k), str) for k in ("area", "owner")):
+            invalid.append("%s (entrada sin area/owner)" % name)
+            continue
+        errs = []
+        skills_raw = cfg_list(entry, "skills", errs, name)
+        conn_raw = cfg_list(entry, "conectores", errs, name)
+        falt = [k for k in ("skills", "conectores") if k not in entry]
+        if server is None and "rutinas" not in entry:
+            falt.append("rutinas")
+        if falt:
+            faltan[name] = falt
+        area, owner = one_line(entry["area"]), one_line(entry["owner"])
+        path = "bots/%s/%s.md" % (area, slugify(name))
+        bst = st["bots"].setdefault(name, {})
+        ag = agents.get(name)
+        gone = None
+        rd = None
+        if server is not None:
+            rd = routines_for_bot(name, ag["id"] if ag else bst.get("id"), server)
+        else:
+            rd = manual_routines(entry, errs, name)
+        if errs:
+            invalid.append("; ".join(errs))
+            continue
+        skills = fix_names(skills_raw) if skills_raw is not None else []
+        connectors = None if conn_raw is None else sorted({one_line(sanitize(c)) for c in conn_raw} - {""})
+        if ag is None and "does" in bst:
+            bst.update({"skills": skills, "connectors": connectors})
+        if ag is not None:
+            if rd is None:
+                sin_rutinas.append(name)
+                continue
+            does, desc_lines = describe(ag["description"])
+            if not does:
+                does = sanitize(cut_chars("Bot de Grok Bot: %s" % name, MAX_LINE))
+                desc_lines = [does]
+            bst.update({"id": ag["id"], "does": does, "desc_lines": desc_lines, "connectors": connectors,
+                        "routines": rd[0], "skills": skills, "schedule": rd[1], "gone_since": None})
+        else:
+            if "does" not in bst:
+                missing.append(name)
+                continue
+            if not bst.get("gone_since"):
+                bst["gone_since"] = today()
+            gone = bst["gone_since"]
+        fields = {
+            "area": area, "owner": owner, "schedule": bst["schedule"],
+            "does": bst["does"], "routines": bst["routines"], "skills": bst["skills"],
+            "texto": build_body(gone, bst["desc_lines"], bst["connectors"]),
+        }
+        content = render(fields)
+        perrs = validate(content, path)
+        if perrs:
+            invalid.append("%s (%s)" % (name, "; ".join(perrs)))
+            continue
+        h = sha(content)
+        ps = st["pages"].setdefault(path, {})
+        ps["bot"] = name
+        if ps.get("published_hash") == h:
+            unchanged.append(name)
+            ps.pop("pending", None)
+            continue
+        note = diff_note(ps.get("published_fields"), fields, gone)
+        ps["pending"] = {"content": content, "hash": h, "fields": fields, "note": note}
+        out.append({"path": path, "content": content, "note": note})
+    sin_area_set = {n for n in agents if n not in cfg}
+    if server is not None:  # bots que aparecen en la lista del servidor pero no estan en disco
+        deleted = load_json(DATA_DIR / "deleted-agents.json") or {}
+        deleted_ids = set((deleted.get("agents") or {}).keys()) if isinstance(deleted, dict) else set()
+        for r in server:
+            b = r.get("bot") if isinstance(r.get("bot"), dict) else {}
+            nm = b.get("name")
+            if isinstance(nm, str) and nm and b.get("id") not in deleted_ids and nm not in agents and nm not in cfg:
+                sin_area_set.add(nm)
+    sin_area = sorted(sin_area_set)
+    reportados = set(st.get("sin_area_reportados", []))
+    nuevos = [n for n in sin_area if n not in reportados]
+    st["run"] = {
+        "revisados": sorted(cfg), "sin_cambios": sorted(unchanged), "sin_area": sin_area,
+        "sin_datos_rutinas": sorted(sin_rutinas), "faltan_datos": {k: faltan[k] for k in sorted(faltan)},
+        "invalidos": sorted(invalid), "no_encontrados": sorted(missing),
+        "fuente_rutinas": "servidor" if server is not None else "json",
+        "nuevos": nuevos,
+    }
+    if out:
+        save_state(st)  # los nuevos se marcan como reportados en registrar
+        print(json.dumps(out, ensure_ascii=False))
+    else:
+        st["sin_area_reportados"] = sorted(reportados | set(nuevos))
+        save_state(st)
+        print("NADA")
+        print(nuevo_prefix(nuevos) + "Revisé %d bots: %d sin cambios.%s" % (len(cfg), len(unchanged), summary_tail(st["run"])))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

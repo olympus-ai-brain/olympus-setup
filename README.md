@@ -154,7 +154,12 @@ template/                          what the installers copy into ~/Olympus/<Comp
   .mcp.json                        the olympus MCP server; it signs in with OAuth, no key
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), the mcp_tool hooks
+atlas/                             Atlas, the Grokbot bot that keeps each Grokbot bot's page in the brain
 ```
+
+`atlas/` is not installed by the installers: Atlas's box downloads its scripts at a fixed commit, as
+[`atlas/README.md`](atlas/README.md) says. They read only local files and never call Olympus; Atlas
+publishes through Grokbot's Olympus connector, with no key.
 
 At the root is only what a person opens after unzipping. The Windows installer is a `.bat` that
 runs the `.ps1`, because double-clicking a `.ps1` opens it in Notepad instead of running it.
