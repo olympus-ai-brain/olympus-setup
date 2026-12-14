@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Atlas / registrar: registra lo que devolvio publish.
+
+stdin: [{"path": "...", "respuesta": "<texto que devolvio publish>"}]
+Si respuesta empieza con "Published" guarda el hash de la pagina pendiente (la que dejo preparar en
+estado.json) como publicada. Si no, guarda el error; la pagina vuelve a salir en la proxima corrida.
+No usa red ni modelo. Imprime UNA linea de resumen.
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ATLAS_DIR = Path(os.environ.get("ATLAS_DIR", "/home/box/atlas"))
+
+
+def main():
+    try:
+        items = json.load(sys.stdin)
+        assert isinstance(items, list)
+        assert all(isinstance(i, dict) and isinstance(i.get("path"), str) and isinstance(i.get("respuesta"), str) for i in items)
+    except (ValueError, AssertionError):
+        print('stdin debe ser [{"path","respuesta"}]', file=sys.stderr)
+        return 1
+    try:
+        st = json.loads((ATLAS_DIR / "estado.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print("falta estado.json: corré preparar primero", file=sys.stderr)
+        return 1
+    pages, run = st.get("pages", {}), st.get("run", {})
+    published, rejected, unknown = [], [], []
+    for it in items:
+        ps = pages.get(it["path"])
+        resp = it["respuesta"].strip()
+        if not ps or "pending" not in ps:
+            unknown.append(it["path"])
+            continue
+        bot = ps.get("bot", it["path"])
+        if resp.startswith("Published"):
+            p = ps.pop("pending")
+            ps["published_hash"] = p["hash"]
+            ps["published_fields"] = p["fields"]
+            ps["last_error"] = None
+            published.append(bot)
+        else:
+            m = re.match(r"Olympus refused:\s*(.*)", resp, re.S)
+            if m:
+                msg = m.group(1).strip()
+            elif resp.startswith("Olympus failed"):
+                msg = "falla: " + re.sub(r"^Olympus failed:?\s*", "", resp)
+            else:
+                msg = "falla: respuesta inesperada: " + resp
+            msg = " ".join(msg.split())[:300]
+            ps["last_error"] = msg
+            rejected.append("%s (%s)" % (bot, msg))
+    nuevos = [n for n in run.get("nuevos", []) if n not in set(st.get("sin_area_reportados", []))]
+    st["sin_area_reportados"] = sorted(set(st.get("sin_area_reportados", [])) | set(nuevos))
+    tmp = ATLAS_DIR / "estado.json.tmp"
+    tmp.write_text(json.dumps(st, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, ATLAS_DIR / "estado.json")
+    j = lambda xs: ", ".join(sorted(xs)) or "ninguno"
+    sin_area = run.get("sin_area", [])
+    sin_rut = run.get("sin_datos_rutinas", [])
+    faltan = run.get("faltan_datos", {})
+    line = "Revisé %d bots. Publicados (%d): %s. Sin cambios (%d): %s. Rechazados (%d): %s. Sin área (%d): %s. Sin datos de rutinas (%d): %s. Faltan datos: %s." % (
+        len(run.get("revisados", [])), len(published), j(published),
+        len(run.get("sin_cambios", [])), j(run.get("sin_cambios", [])),
+        len(rejected), "; ".join(sorted(rejected)) or "ninguno", len(sin_area), j(sin_area),
+        len(sin_rut), j(sin_rut),
+        ", ".join("%s (%s)" % (b, ", ".join(fs)) for b, fs in sorted(faltan.items())) or "ninguno",
+    )
+    if run.get("invalidos"):
+        line += " Inválidas (no publicadas): %s." % "; ".join(run["invalidos"])
+    if run.get("no_encontrados"):
+        line += " No encontrados: %s." % j(run["no_encontrados"])
+    if unknown:
+        line += " Paths ignorados (sin página pendiente): %s." % j(unknown)
+    if nuevos:
+        line = "Bot nuevo: %s. Decime área y owner. " % ", ".join(nuevos) + line
+    print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

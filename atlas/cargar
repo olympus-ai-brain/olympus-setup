@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Uso:
+  cargar --listar            -> bots de la cuenta, marcando los que ya tienen área y owner.
+  cargar '<json>'            -> mezcla {"<bot>": {"area","owner","skills"?,"conectores"?,"rutinas"?}} en bots-olympus.json.
+Solo biblioteca estándar. Sin red. No inventa nada: guarda exactamente lo que recibe."""
+import json, os, sys, tempfile
+from pathlib import Path
+
+ATLAS_DIR = Path(os.environ.get("ATLAS_DIR", "/home/box/atlas"))
+ATLAS_DATA = Path(os.environ.get("ATLAS_DATA", "/home/box/agent-data"))
+CFG = ATLAS_DIR / "bots-olympus.json"
+KEYS = {"area", "owner", "skills", "conectores", "rutinas"}
+
+def die(m):
+    print("ERROR: " + m); sys.exit(1)
+
+def load():
+    try:
+        d = json.loads(CFG.read_text()) if CFG.exists() else {}
+    except ValueError:
+        die("bots-olympus.json no es JSON válido")
+    if not isinstance(d, dict):
+        die("bots-olympus.json no es un objeto")
+    return d
+
+def bots():
+    out = []
+    for p in sorted((ATLAS_DATA / "agents").glob("*/profile.json")):
+        try:
+            n = json.loads(p.read_text()).get("name")
+        except ValueError:
+            continue
+        if isinstance(n, str) and n.strip():
+            out.append(n.strip())
+    return sorted(set(out), key=str.lower)
+
+def main(a):
+    if a == ["--listar"]:
+        d = load()
+        for n in bots():
+            e = d.get(n, {})
+            if e.get("area") and e.get("owner"):
+                print("%s: área %s, owner %s" % (n, e["area"], e["owner"]))
+            else:
+                print("%s: FALTA área y owner" % n)
+        return
+    if len(a) != 1:
+        die("uso: cargar --listar | cargar '<json>'")
+    try:
+        patch = json.loads(a[0])
+    except ValueError:
+        die("el argumento no es JSON válido")
+    if not isinstance(patch, dict) or not patch:
+        die("se espera un objeto {\"<bot>\": {...}}")
+    known = set(bots())
+    d = load()
+    for n, e in patch.items():
+        if n not in known:
+            die("no existe un bot llamado %r (usá el nombre exacto de cargar --listar)" % n)
+        if not isinstance(e, dict) or set(e) - KEYS:
+            die("%s: campos permitidos %s" % (n, ", ".join(sorted(KEYS))))
+        for k in ("area", "owner"):
+            if k in e and (not isinstance(e[k], str) or not e[k].strip()):
+                die("%s: %s vacío" % (n, k))
+        for k in ("skills", "conectores"):
+            if k in e and not (isinstance(e[k], list) and all(isinstance(x, str) for x in e[k])):
+                die("%s: %s debe ser una lista de nombres" % (n, k))
+        d.setdefault(n, {}).update(e)
+    fd, tmp = tempfile.mkstemp(dir=str(ATLAS_DIR))
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f, ensure_ascii=False, indent=2, sort_keys=True)
+    os.replace(tmp, CFG)
+    print("Guardado: %s." % ", ".join(sorted(patch)))
+
+main(sys.argv[1:])

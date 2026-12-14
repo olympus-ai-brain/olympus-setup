@@ -1,4 +1,4 @@
-# shellcheck over the scripts and every test in tests/, on every pull request.
+# shellcheck over the scripts, every test in tests/ and Atlas's tests, on every pull request.
 name: check
 
 on:
@@ -23,3 +23,4 @@ jobs:
       # Warnings and errors: the installer's info-level notes are not bugs.
       - run: shellcheck -x -S warning tests/*.sh "Instalar Olympus (Mac).command"
       - run: for t in tests/*.sh; do bash "$t" || exit 1; done
+      - run: python3 atlas/tests/test_atlas.py
