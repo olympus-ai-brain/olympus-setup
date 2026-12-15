@@ -144,7 +144,7 @@ $plain = -join ($name.Normalize([Text.NormalizationForm]::FormD).ToCharArray() |
 $profileName = ($plain.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
 if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa.' }
 
-$Mcp = Address $credentials $profileName 'mcp_url' 'https://mcp.app.olympus-ai.xyz/mcp'
+$Mcp = Address $credentials $profileName 'mcp_url' 'https://mcp.olympus-ai.xyz/mcp'
 $folder = Join-Path $env:USERPROFILE "Olympus\$name"
 
 # --- The folder: a copy of template\, its Olympus files replaced on every run.

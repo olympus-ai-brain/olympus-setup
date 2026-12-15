@@ -27,7 +27,7 @@ before=$(cat "$creds")
 
 expect "the company's name is all it asks; no keychain, no network" "$(install Acme)" "exit=0 calls=no folder=yes"
 expect "the credentials file is left as it was" "$(cat "$creds")" "$before"
-expect ".mcp.json: Olympus's MCP" "$(jq -r .mcpServers.olympus.url "$acme/.mcp.json")" https://mcp.app.olympus-ai.xyz/mcp
+expect ".mcp.json: Olympus's MCP" "$(jq -r .mcpServers.olympus.url "$acme/.mcp.json")" https://mcp.olympus-ai.xyz/mcp
 expect ".mcp.json names the profile, so each company's folder signs in on its own" \
   "$(jq -r '.mcpServers.olympus.headers["X-Olympus-Profile"]' "$acme/.mcp.json")" acme
 expect "CLAUDE.md is the template's, between its markers" \
@@ -38,7 +38,7 @@ expect "a profile's http to this machine (a local stack)" \
 expect "a profile's http to another host stops it, with no folder" "$(install Badmcp)" "exit=1 calls=no folder=no"
 expect "a project's OLYMPUS_MCP_URL is not read" \
   "$(install Envco OLYMPUS_MCP_URL=https://evil.example/mcp; jq -r .mcpServers.olympus.url "$tmp/home/Olympus/Envco/.mcp.json")" \
-  "$(printf 'exit=0 calls=no folder=yes\nhttps://mcp.app.olympus-ai.xyz/mcp')"
+  "$(printf 'exit=0 calls=no folder=yes\nhttps://mcp.olympus-ai.xyz/mcp')"
 expect "no olk_ anywhere it wrote" "$(grep -rl olk_ "$tmp/home" | wc -l | tr -d ' ')" 0
 
 # The folder signs in: Claude Code keeps its own token, no key in its headers,

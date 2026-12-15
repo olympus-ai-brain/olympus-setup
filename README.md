@@ -11,7 +11,7 @@ version has the Claude Code one: the installers copy `template/` into a folder p
 
 It does three things:
 
-1. Connects Claude Code to the brain's MCP server (`https://mcp.app.olympus-ai.xyz/mcp`): you sign in
+1. Connects Claude Code to the brain's MCP server (`https://mcp.olympus-ai.xyz/mcp`): you sign in
    with your work email the first time, and no key is saved on your computer (the Claude app
    connects with a connector instead, see "Connect").
 2. Tells Claude Code how to use it (`CLAUDE.md`): company questions go to the brain first, pages are
@@ -59,7 +59,7 @@ To cut someone off, disable the person: removing the domain only stops new sign-
 
 1. Customize > Connectors > Add > Custom connector. On a Team or Enterprise plan an owner adds it
    once in Organization settings > Connectors, and each person only clicks Connect.
-2. Name: `Olympus`. URL: `https://mcp.app.olympus-ai.xyz/mcp`. No key, no header.
+2. Name: `Olympus`. URL: `https://mcp.olympus-ai.xyz/mcp`. No key, no header.
 3. Connect: Olympus's page opens; sign in with your work email, pick the company, click Permitir.
 4. In the tool permissions, allow the reads (Search brain, Read item, List items, Item history) and
    leave the rest on "ask", since those edit.
@@ -130,9 +130,9 @@ mcp_url = https://mcp.olympus.example.com/mcp
    - Name: `Olympus`, or the company's name if you connect more than one.
    - Type: **Remote HTTPS**, not Command. Command runs a program (`npx ...`) where Grokbot
      runs, not on your computer, so no browser opens for you.
-   - Server URL: `https://mcp.app.olympus-ai.xyz/mcp`, exactly this one. Another address that
-     reaches the same server (`mcp.olympus-ai.xyz`) does not sign in: the server names
-     `mcp.app.olympus-ai.xyz` as itself, and a copilot that checks it refuses to start the
+   - Server URL: `https://mcp.olympus-ai.xyz/mcp`, exactly this one. The old address
+     (`mcp.app.olympus-ai.xyz`) still takes a key but does not sign in: the server names
+     `mcp.olympus-ai.xyz` as itself, and a copilot that checks it refuses to start the
      sign-in, so it asks for a key instead.
    - HTTP headers and Client ID: empty. Grokbot registers itself.
 3. Add it and connect: Olympus's page opens in your browser; sign in with your work email, pick
