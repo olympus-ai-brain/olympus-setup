@@ -10,6 +10,11 @@
       "mcp__olympus__get_change_request",
       "mcp__olympus__list_findings",
       "mcp__olympus__list_feedback",
+      "mcp__olympus__list_sent",
+      "mcp__olympus__list_people",
+      "mcp__olympus__review_brain",
+      "mcp__olympus__list_searches",
+      "mcp__olympus__list_raw_files",
       "mcp__olympus__get_decision",
       "mcp__olympus__check_links"
     ],

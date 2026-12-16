@@ -164,7 +164,9 @@ Feedback is not sent by the hooks, and never on the model's own. You ask for it 
 calls the MCP's `send_feedback` tool when you say yes. It covers a correction, something the brain
 did not have, a bad answer, and new information to add (a document's text, a fact, a whole skill).
 Nobody edits the brain's pages from here: the Olympus reviewer reads the feedback a few times a day
-and applies it, or proposes it to an admin, so a change shows up later, not at once.
+and applies it, or proposes it to an admin, so a change shows up later, not at once. Ask what happened
+to what you sent ("¿qué pasó con lo que mandé?") and the model answers with the MCP's `list_sent`:
+each change and feedback of yours, where it stands, who decided it and, if it was rejected, why.
 
 **Never sent by the hooks:** what you typed, the model's answers, tool arguments, tool results or the
 transcript.
