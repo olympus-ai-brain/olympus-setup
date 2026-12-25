@@ -98,7 +98,7 @@ dialog: `printf 'Pied Piper\n' | ./"Instalar Olympus (Mac).command"`.
 
 Claude Code signs in to the MCP server: the olympus server in `.mcp.json` carries no key, the first
 `/mcp` › `olympus` › Authenticate opens Olympus's sign-in page, and Claude Code keeps its token in
-its own store and refreshes it. The installer saves nothing else: no key, no token.
+its own store and refreshes it. The installer saves no key and no token.
 
 `.mcp.json` also names the profile (`X-Olympus-Profile`). Claude Code keeps one sign-in per MCP
 server setup, so without it the second company's folder would answer with the first one's sign-in;
@@ -121,6 +121,17 @@ mcp_url = https://mcp.olympus.example.com/mcp
 ```
 
 `OLYMPUS_SHARED_CREDENTIALS_FILE` moves that file.
+
+### Your other connectors
+
+The folder is also where your own connectors go (a CRM, for example): the server in `.mcp.json`,
+beside `olympus`, and its key in `.env`, which the installer creates with no keys in it. Running the
+installer again keeps both: it sets only the `olympus` server again and never touches an existing
+`.env`. An `.mcp.json` that is not valid JSON stops it.
+
+Claude Code does not load `.env` on its own, so a `${VAR}` in `.mcp.json` does not see it: the
+command that needs a key loads the file first (`set -a; . ./.env; set +a`). `.env` is plain text on
+your computer: give each key the least access it needs, and do not share the folder with it inside.
 
 ### 3. Grokbot: a custom connector
 
@@ -195,6 +206,7 @@ instructions/es.md, en.md          step-by-step setup for people who do not use 
 scripts/instalar-olympus.ps1       what the Windows installer runs (PowerShell 5.1)
 template/                          what the installers copy into ~/Olympus/<Company>
   .mcp.json                        the olympus MCP server; it signs in with OAuth, no key
+  .env                             empty, for the keys of the person's other connectors
   CLAUDE.md                        the rules the model reads
   .claude/settings.json            MCP approval, permissions (reads allowed, writes ask), the mcp_tool hooks
 atlas/                             Atlas, the Grokbot bot that keeps each Grokbot bot's page in the brain

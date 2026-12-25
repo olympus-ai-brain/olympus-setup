@@ -65,14 +65,21 @@ mcp_address() {
   esac
 }
 
-# The folder: a copy of template/, its Olympus files replaced on every run.
+# The folder: a copy of template/, its Olympus files replaced on every run. What the person adds
+# stays: the other servers in .mcp.json, and .env, written only when it is missing.
 # X-Olympus-Profile tells the folders apart: Claude Code keeps one sign-in per server setup, so
 # without it a second company's folder would answer with the first one's sign-in.
 setup_folder() {
+  local current="$folder/.mcp.json" servers
+  [ -e "$current" ] || current=/dev/null
+  servers=$(jq -s --slurpfile t "$src/.mcp.json" --arg u "$mcp" --arg p "$profile" \
+    '(.[0] // {}) | .mcpServers = ((.mcpServers // {}) + $t[0].mcpServers)
+      | .mcpServers.olympus.url = $u | .mcpServers.olympus.headers["X-Olympus-Profile"] = $p' "$current") \
+    || fail "El archivo .mcp.json de $folder no es un JSON válido: corregilo o borralo, y volvé a abrir el instalador."
   mkdir -p "$folder/.claude" || return 1
   cp "$src/.claude/settings.json" "$folder/.claude/" || return 1
-  jq --arg u "$mcp" --arg p "$profile" '.mcpServers.olympus.url = $u | .mcpServers.olympus.headers["X-Olympus-Profile"] = $p' \
-    "$src/.mcp.json" > "$folder/.mcp.json" || return 1
+  printf '%s\n' "$servers" > "$folder/.mcp.json" || return 1
+  [ -e "$folder/.env" ] || (umask 077 && cat "$src/.env" > "$folder/.env") || return 1
   { echo '<!-- olympus-setup start -->'; cat "$src/CLAUDE.md"; echo '<!-- olympus-setup end -->'; } > "$folder/CLAUDE.md"
 }
 
