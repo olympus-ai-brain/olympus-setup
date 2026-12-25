@@ -17,6 +17,10 @@ El MCP te dice al conectarte cómo se manda feedback en esta empresa y si tu rol
 - Muéstrale el borrador antes de mandarlo, y después dile que quedó registrado y que no se suma al cerebro al instante.
 - Si pregunta qué pasó con lo que mandó (un feedback, un cambio), usa `list_sent`: dice en qué quedó cada cosa, quién lo decidió y, si lo rechazaron, por qué.
 
+## Otros conectores
+
+Los demás conectores de esta carpeta (un CRM, por ejemplo) van en `.mcp.json`, al lado de `olympus`, y sus claves en `.env`, nunca en `.mcp.json` ni en el chat. Claude Code no carga `.env` solo: el comando que necesita una clave lo carga antes (`set -a; . ./.env; set +a`). No muestres lo que hay en `.env`: si falta una clave, dile al usuario qué nombre agregar para que la escriba él.
+
 ## Lo que no hace falta
 
 - No busques en internet lo que es de la empresa.

@@ -1,3 +1,4 @@
 settings.local.json
 *.env
+!template/.env
 __pycache__/
