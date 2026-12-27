@@ -147,9 +147,17 @@ if (-not $profileName) { Fail 'Usá letras o números en el nombre de la empresa
 $Mcp = Address $credentials $profileName 'mcp_url' 'https://mcp.olympus-ai.xyz/mcp'
 $folder = Join-Path $env:USERPROFILE "Olympus\$name"
 
-# --- The folder: a copy of template\, its Olympus files replaced on every run.
+# --- The folder: a copy of template\, its Olympus files replaced on every run. What the person adds
+# stays: the other servers in .mcp.json, and .env, written only when it is missing.
 # X-Olympus-Profile tells the folders apart: Claude Code keeps one sign-in per server setup, so
 # without it a second company's folder would answer with the first one's sign-in.
+$mcpFile = Join-Path $folder '.mcp.json'
+$current = $null
+try {
+  if (Test-Path -LiteralPath $mcpFile) { $current = [IO.File]::ReadAllText($mcpFile) | ConvertFrom-Json }
+} catch {
+  Fail "El archivo .mcp.json de $folder no es un JSON válido: corregilo o borralo, y volvé a abrir el instalador."
+}
 try {
   $claude = Join-Path $folder '.claude'
   New-Item -ItemType Directory -Force -Path $claude | Out-Null
@@ -158,7 +166,13 @@ try {
   $mcpJson = Get-Content -Raw (Join-Path $Src '.mcp.json') | ConvertFrom-Json
   $mcpJson.mcpServers.olympus.url = $Mcp
   $mcpJson.mcpServers.olympus.headers | Add-Member -NotePropertyName 'X-Olympus-Profile' -NotePropertyValue $profileName -Force
-  [IO.File]::WriteAllText((Join-Path $folder '.mcp.json'), ($mcpJson | ConvertTo-Json -Depth 5), $Utf8)
+  if ($current -and $current.mcpServers) {
+    $current.mcpServers | Add-Member -NotePropertyName 'olympus' -NotePropertyValue $mcpJson.mcpServers.olympus -Force
+    $mcpJson = $current
+  }
+  [IO.File]::WriteAllText($mcpFile, ($mcpJson | ConvertTo-Json -Depth 20), $Utf8)
+  $envFile = Join-Path $folder '.env'
+  if (-not (Test-Path -LiteralPath $envFile)) { Copy-Item (Join-Path $Src '.env') $envFile }
   $md = "<!-- olympus-setup start -->`n" + [IO.File]::ReadAllText((Join-Path $Src 'CLAUDE.md')).TrimEnd() + "`n<!-- olympus-setup end -->`n"
   [IO.File]::WriteAllText((Join-Path $folder 'CLAUDE.md'), $md, $Utf8)
 } catch {

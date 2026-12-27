@@ -32,7 +32,18 @@ expect ".mcp.json names the profile, so each company's folder signs in on its ow
   "$(jq -r '.mcpServers.olympus.headers["X-Olympus-Profile"]' "$acme/.mcp.json")" acme
 expect "CLAUDE.md is the template's, between its markers" \
   "$(head -1 "$acme/CLAUDE.md"; tail -1 "$acme/CLAUDE.md")" "$(printf '<!-- olympus-setup start -->\n<!-- olympus-setup end -->')"
+expect ".env: the template's, only the person reads it" \
+  "$(cmp template/.env "$acme/.env" && find "$acme/.env" -perm 600)" "$acme/.env"
+echo 'TWENTY_API_KEY=x' > "$acme/.env"
+jq '.mcpServers.twenty = {type: "http", url: "https://crm.example/mcp"} | .mcpServers.olympus.url = "https://old.example/mcp"' \
+  "$acme/.mcp.json" > "$tmp/edited" && cp "$tmp/edited" "$acme/.mcp.json"
 expect "installer again: the same folder" "$(install Acme)" "exit=0 calls=no folder=yes"
+expect "installer again: .env and the other servers stay, olympus is set again" \
+  "$(cat "$acme/.env"; jq -r '.mcpServers | .twenty.url, .olympus.url' "$acme/.mcp.json")" \
+  "$(printf 'TWENTY_API_KEY=x\nhttps://crm.example/mcp\nhttps://mcp.olympus-ai.xyz/mcp')"
+echo '{ broken' > "$acme/.mcp.json"
+expect "a broken .mcp.json stops it, left as it was" \
+  "$(install Acme; cat "$acme/.mcp.json")" "$(printf 'exit=1 calls=no folder=yes\n{ broken')"
 expect "a profile's http to this machine (a local stack)" \
   "$(install Local; jq -r .mcpServers.olympus.url "$tmp/home/Olympus/Local/.mcp.json")" "$(printf 'exit=0 calls=no folder=yes\nhttp://localhost:3100/mcp')"
 expect "a profile's http to another host stops it, with no folder" "$(install Badmcp)" "exit=1 calls=no folder=no"
